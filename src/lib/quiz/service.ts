@@ -8,6 +8,7 @@ import { classementDuJour } from "../scoring";
 import { generateQuestions, validateTechnical, qkey, type GenQuestion, type SrcPage } from "./generate";
 import { verifyQuestion } from "./verify";
 import { formatDuJour, formatJouable, propositionVF, relierJuste, reserveRelier, vfJuste, type Format } from "./formats";
+import { publierActivite } from "../chat";
 
 /* ------------------------------------------------------------------ génération */
 
@@ -226,7 +227,10 @@ export async function finishAttempt(attemptId: string, statut: "terminee" | "clo
   const done = await q(
     "update attempts set statut=$2, finished_at=$3, erreurs=$4, duree_ms=$5 where id=$1 and statut='en_cours' returning id",
     [attemptId, statut, new Date(end), erreurs, Math.max(0, end - started)]);
-  if (done.length) await recomputeDay(a.game_day_id);
+  if (done.length) {
+    await recomputeDay(a.game_day_id);
+    await publierActivite(attemptId); // score affiché dans le chat du groupe (D46)
+  }
 }
 
 /** Résultats du jour (provisoires tant que le jour n'est pas figé). */

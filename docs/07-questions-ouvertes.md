@@ -45,3 +45,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q34 | (obsolète depuis D45) | Plus de premium |
 | Q35 | Quels « jeux » sont verrouillés avant le défi ? | Arène, jeu de plateau, Memory, Relier. Les flashcards et le glossaire restent ouverts (révision) |
 | Q36 | Un rattrapage en retard bloque-t-il les jeux ? | Non : seuls les défis du jour comptent ; les rattrapages restent facultatifs (avec leur pénalité de gemmes) |
+| Q37 | Chat (D46) : quelles activités publier, et peut-on modifier ou supprimer un message ? | Seuls les quiz du jour (et rattrapages) terminés sont publiés, y compris une tentative clôturée faute de temps (marquée « temps écoulé ») ; les gemmes affichées sont celles du moment (provisoires). L'Arène n'est pas publiée. Pas de modification, suppression ni modération des messages au MVP |

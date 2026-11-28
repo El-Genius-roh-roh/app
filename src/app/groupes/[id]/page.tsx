@@ -16,12 +16,15 @@ import { CONFIG, SOLO, TROPHEES } from "@/config/constants";
 import Icon from "@/components/Icon";
 import CopyButton from "@/components/CopyButton";
 import Details from "@/components/Details";
+import { messagesDuGroupe } from "@/lib/chat";
+import GroupChat from "./GroupChat";
 
-type Onglet = "defi" | "competitif";
+type Onglet = "defi" | "competitif" | "chat";
 
 export default async function Groupe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const { id } = await params;
-  const onglet: Onglet = (await searchParams).onglet === "competitif" ? "competitif" : "defi";
+  const o = (await searchParams).onglet;
+  const onglet: Onglet = o === "competitif" || o === "chat" ? o : "defi";
   const u = await requireUser();
   const role = await memberRole(id, u.id);
   if (!role) notFound();
@@ -31,7 +34,7 @@ export default async function Groupe({ params, searchParams }: { params: Promise
 
   return (
     <main className="page">
-      <AutoRefresh every={15000} />
+      {onglet !== "chat" && <AutoRefresh every={15000} />}
       <Link href="/" className="back"><Icon name="arrowLeft" size={16} />Accueil</Link>
       <header className="entree flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -44,9 +47,9 @@ export default async function Groupe({ params, searchParams }: { params: Promise
         </div>
       </header>
 
-      {/* deux onglets : le défi quotidien (gemmes) et le compétitif (trophées de fin de saison, ligues, badges) */}
-      <nav className="grid max-w-md grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1" aria-label="Onglets du groupe">
-        {([["defi", "Défi du jour", "target"], ["competitif", "Compétitif", "trophy"]] as const).map(([k, titre, ic]) => (
+      {/* trois onglets : le défi quotidien (gemmes), le compétitif (trophées, ligues, badges) et le chat du groupe (D46) */}
+      <nav className="grid max-w-lg grid-cols-3 gap-1 rounded-[14px] bg-surface-2 p-1" aria-label="Onglets du groupe">
+        {([["defi", "Défi du jour", "target"], ["competitif", "Compétitif", "trophy"], ["chat", "Chat", "message"]] as const).map(([k, titre, ic]) => (
           <Link key={k} href={`?onglet=${k}`} scroll={false} aria-current={onglet === k ? "page" : undefined}
             className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[11px] text-sm font-bold transition-colors ${onglet === k ? "bg-surface text-accent-fort shadow-[0_2px_0_var(--color-ligne)]" : "text-texte-2 hover:text-texte"}`}>
             <Icon name={ic} size={16} />{titre}
@@ -54,7 +57,9 @@ export default async function Groupe({ params, searchParams }: { params: Promise
         ))}
       </nav>
 
-      {onglet === "defi" ? <Defi groupId={id} userId={u.id} matieres={matieres} /> : <Competitif groupId={id} userId={u.id} />}
+      {onglet === "defi" && <Defi groupId={id} userId={u.id} matieres={matieres} />}
+      {onglet === "competitif" && <Competitif groupId={id} userId={u.id} />}
+      {onglet === "chat" && <GroupChat groupId={id} meId={u.id} initial={await messagesDuGroupe(id)} />}
 
       {onglet === "defi" && (
         <details className="card group/d">
