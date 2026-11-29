@@ -12,7 +12,6 @@
 - Rôles : `admin` (gère le groupe, les membres, peut créer des matières) et `membre`.
 - Un membre peut quitter le groupe ; un admin peut retirer un membre.
 - Page du groupe : liste des matières, classement général du groupe.
-- **Chat du groupe** (onglet « Chat ») : les membres s'écrivent ; quand un joueur termine un quiz d'une matière, son score (bonnes réponses, temps, gemmes provisoires, retard éventuel) y est publié automatiquement (D46).
 
 ## 3. Matières
 
@@ -81,7 +80,7 @@ Après minuit, les joueurs peuvent revoir les quiz passés et leurs corrections 
 ## 10. Écrans principaux
 
 1. **Accueil** : mes groupes, et pour chaque matière : quiz du jour (à jouer / fait + score), position en saison.
-2. **Groupe** : matières, classement général, invitations, chat du groupe.
+2. **Groupe** : matières, classement général, invitations.
 3. **Matière** : quiz du jour, programme (calendrier des slides), classement du jour, classement de saison, documents.
 4. **Quiz** : une question par écran, chronomètre, barre de progression.
 5. **Résultat + correction**.

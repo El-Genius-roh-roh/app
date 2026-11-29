@@ -33,10 +33,6 @@ export const CONFIG = {
   LLM_VERIF_REFLEXION: true, // vérification des réponses avec « réflexion » (plus lente, nettement plus fiable)
   LLM_JOURS_PAR_APPEL: 1, // un quiz par appel : réponse rapide (~15 s) et moins d'erreurs
   LLM_JOURS_A_L_AVANCE: 3, // quiz préparés en arrière-plan : aujourd'hui + 2 jours
-  // chat de groupe (D53)
-  CHAT_MAX_CARACTERES: 1000,
-  CHAT_HISTORIQUE: 100, // messages chargés à l'ouverture du chat
-  CHAT_ACTUALISATION_MS: 4000, // nouveaux messages récupérés toutes les N ms (onglet visible)
 } as const;
 
 // Trophées de fin de saison et ligue unique (docs/04 §8, D30, D47) : à la fin de la saison d'une matière, chaque joueur

@@ -53,5 +53,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q42 | Le classement des trophées d'un groupe compte-t-il les autres groupes ? | Non : il compte les trophées gagnés dans les matières du groupe. La ligue affichée à côté, elle, est la ligue unique du joueur (tous groupes) |
 | Q43 | Combien de bonus pour le dernier quart ? | +20 % des gemmes du jeu du jour (« un tout petit peu plus ») ; réglable dans `CONFIG.BONUS_DERNIER_QUART` |
 | Q44 | Dernier quart avec 2 ou 3 joueurs ? | Le quart est arrondi au-dessus : avec 2 à 4 joueurs classés, le dernier en profite |
-| Q45 | Chat (D53) : quelles activités publier, et peut-on modifier ou supprimer un message ? | Seuls les quiz du jour (et rattrapages) terminés sont publiés, y compris une tentative clôturée faute de temps (marquée « temps écoulé ») ; les gemmes affichées sont celles du moment (provisoires). L'Arène n'est pas publiée. Pas de modification, suppression ni modération des messages au MVP |
 
