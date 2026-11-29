@@ -10,6 +10,7 @@ import { classementCumule, classementDuJour, dernierQuart } from "../scoring";
 import { generateQuestions, validateTechnical, qkey, type GenQuestion, type SrcPage } from "./generate";
 import { verifyQuestion } from "./verify";
 import { carteDe, critereDe, formatDuJour, formatJouable, memePaire, paquetMemory, propositionVF, relierJuste, reserveRelier, vfJuste, type Format } from "./formats";
+import { publierActivite } from "../chat";
 
 /* ------------------------------------------------------------------ génération */
 
@@ -253,7 +254,10 @@ export async function finishAttempt(attemptId: string, statut: "terminee" | "clo
   const done = await q(
     "update attempts set statut=$2, finished_at=$3, erreurs=$4, duree_ms=$5 where id=$1 and statut='en_cours' returning id",
     [attemptId, statut, new Date(end), erreurs, Math.max(0, end - started)]);
-  if (done.length) await recomputeDay(a.game_day_id);
+  if (done.length) {
+    await recomputeDay(a.game_day_id);
+    await publierActivite(attemptId); // score affiché dans le chat du groupe (D53)
+  }
 }
 
 /** Résultats du jour (provisoires tant que le jour n'est pas figé). */
@@ -342,7 +346,7 @@ export async function startAttempt(gameDayId: string, userId: string): Promise<S
     // Memory : une paire par QCM (énoncé ↔ bonne réponse), les nouvelles notions du jour d'abord, sans doublon de texte
     const parKind = [...lignes].sort((x, y) => Number(x.kind !== "new") - Number(y.kind !== "new"));
     const pairesJour = paires(parKind.map((r) => ({ id: r.id, type: r.type, enonce: r.enonce, choix: r.choix, correct_index: r.correct_index }))).slice(0, DEFI.MEMORY_PAIRES);
-    // jeu du jour (D46) : il dépend de la date du jour joué (un rattrapage garde le jeu de son jour)
+    // jeu du jour (D53) : il dépend de la date du jour joué (un rattrapage garde le jeu de son jour)
     // un même jour, tous les joueurs ont le même jeu : celui du premier qui l'a commencé, s'il y en a un
     const [deja] = await q<{ format: Format }>("select format from attempts where game_day_id=$1 order by started_at limit 1", [gameDayId]);
     const format = deja ? deja.format : formatJouable(formatDuJour(gd.date, gd.subject_id), qcm.length, pairesJour.length);
