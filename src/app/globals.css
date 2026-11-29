@@ -373,3 +373,18 @@
 @keyframes medaille-reflet { 0%, 70% { translate: 0 0; } 100% { translate: 140px 0; } }
 @keyframes medaille-halo { 0%, 100% { filter: drop-shadow(0 0 4px rgb(138 107 255 / .45)); } 50% { filter: drop-shadow(0 0 12px rgb(255 111 207 / .7)); } }
 .medaille-verrou svg { opacity: .45; filter: saturate(0); }
+
+/* Emblèmes des ligues (D59) : lueur qui pulse, éclat qui passe, étincelles, halo de flammes (Maître). */
+.ligue-reflet { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .ligue-anime .ligue-lueur { animation: ligue-lueur 2.6s ease-in-out infinite; transform-origin: 70px 66px; transform-box: view-box; }
+  .ligue-anime .ligue-reflet { animation: ligue-reflet 3.8s ease-in-out infinite; }
+  .ligue-anime .ligue-eclat { animation: ligue-eclat 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .ligue-anime .ligue-eclat-2 { animation-delay: .7s; }
+  .ligue-anime .ligue-eclat-3 { animation-delay: 1.4s; }
+  .ligue-anime .ligue-halo { animation: ligue-halo 14s linear infinite; transform-box: view-box; }
+}
+@keyframes ligue-lueur { 0%, 100% { opacity: .65; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes ligue-reflet { 0%, 60% { translate: 0 0; } 100% { translate: 170px 0; } }
+@keyframes ligue-eclat { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes ligue-halo { to { transform: rotate(360deg); } }

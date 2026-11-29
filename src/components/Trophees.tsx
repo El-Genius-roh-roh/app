@@ -85,74 +85,99 @@ export function GainTrophees({ n, provisoire = false }: { n: number; provisoire?
 
 /* ------------------------------------------------------------------ trophées de ligue */
 
-/** Ornement gravé sur la coupe, de plus en plus riche selon la ligue (utilisé à partir de l'Or). */
-function Embleme({ index, fill, stroke }: { index: number; fill: string; stroke: string }) {
-  const p = { fill, stroke, strokeWidth: 2.5, strokeLinejoin: "round" as const };
-  const chevron = (dy: number) => <path d={`M31 ${48 + dy}l19 11 19-11v10l-19 11-19-11z`} {...p} />;
-  const etoile = <path d="M50 37l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L50 65.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" {...p} />;
-  const gemme = (
-    <g {...p}>
-      <path d="M38 47l6-8h12l6 8-12 22z" />
-      <path d="M38 47h24M44 39l6 8 6-8M50 47v22" fill="none" strokeWidth={1.6} />
-    </g>
-  );
-  switch (index) {
-    case 0: return chevron(4);
-    case 1: return <>{chevron(-3)}{chevron(11)}</>;
-    case 2: return etoile;
-    case 3: return (
-      <>
-        <path d="M27 72c-6-10-5-22 3-30M73 72c6-10 5-22-3-30" fill="none" stroke={stroke} strokeWidth={6} strokeLinecap="round" />
-        <path d="M27 72c-6-10-5-22 3-30M73 72c6-10 5-22-3-30" fill="none" stroke={fill} strokeWidth={3} strokeLinecap="round" />
-        {etoile}
-      </>
-    );
-    case 4: return <g transform="translate(-10 -6) scale(1.2)">{gemme}</g>;
-    default: return (
-      <>
-        <path d="M27 72c-6-10-5-22 3-30M73 72c6-10 5-22-3-30" fill="none" stroke={stroke} strokeWidth={6} strokeLinecap="round" />
-        <path d="M27 72c-6-10-5-22 3-30M73 72c6-10 5-22-3-30" fill="none" stroke={fill} strokeWidth={3} strokeLinecap="round" />
-        <g transform="translate(-10 -8) scale(1.2)">{gemme}</g>
-      </>
-    );
-  }
-}
+/** Hexagone/losange utilitaire : points d'une étoile à 4 branches (étincelle) centrée en (x, y). */
+const etincelle = (x: number, y: number, r: number) =>
+  `M${x} ${y - r} L${x + r * 0.28} ${y - r * 0.28} L${x + r} ${y} L${x + r * 0.28} ${y + r * 0.28} L${x} ${y + r} L${x - r * 0.28} ${y + r * 0.28} L${x - r} ${y} L${x - r * 0.28} ${y - r * 0.28}Z`;
+
+/** Aile (côté gauche, miroir pour la droite) : plumes en lames, de plus en plus grandes selon la ligue. */
+const AILE = "M40 40 L6 22 L18 38 L0 42 L16 52 L2 62 L22 64 L12 76 L36 70 Z";
 
 /**
- * Trophée d'une ligue (SVG) : une coupe dans le métal de la ligue (bronze, argent, or…). Plus la ligue est haute,
- * plus la coupe est ornée : une étoile gravée dès l'Or, des lauriers en Platine, une gemme en Diamant, une couronne en Maître.
+ * Emblème d'une ligue (SVG original, D59), dans l'esprit des rangs de jeux compétitifs : un blason à facettes dans le
+ * métal de la ligue, une gemme lumineuse au centre, et des ornements qui s'ajoutent à chaque ligue : lames (Argent),
+ * ailes et étincelles (Or), couronne de pointes (Platine), grandes ailes et lame basse (Diamant), halo de feu et
+ * couronne (Maître). Lueur qui pulse, éclat qui passe et étincelles animées (sauf verrouillé ou mouvement réduit).
  */
 export function LigueBlason({ ligue, size = 48, verrouille = false, tilt = false }: { ligue: Ligue; size?: number; verrouille?: boolean; tilt?: boolean }) {
   const i = indexDe(ligue);
-  const g = `lg-${i}`;
-  const maitre = i === LIGUES.length - 1;
-  const anse = "M24 18H12v8c0 13 9 22 20 23M76 18h12v8c0 13-9 22-20 23";
+  const g = `lg${i}`;
+  const anime = !verrouille && size >= 28;
+  const ailes = i >= 2 ? [0, 0, 0.62, 0.8, 1, 1.08][i] : 0;
+  const { clair, fonce } = ligue;
   const svg = (
-    <svg width={size} height={size * 1.36} viewBox="0 -16 100 136" aria-label={`Ligue ${ligue.nom}`} role="img"
-      className={`inline-block shrink-0 drop-shadow-sm ${verrouille ? "opacity-35 grayscale" : ""}`}>
+    <svg width={size * 1.2} height={size * 1.2} viewBox="0 0 140 140" aria-label={`Ligue ${ligue.nom}`} role="img"
+      className={`ligue-embleme inline-block shrink-0 overflow-visible ${verrouille ? "opacity-35 grayscale" : ""} ${anime ? "ligue-anime" : ""}`}>
       <defs>
-        <linearGradient id={`${g}-m`} x1="0" y1="0" x2=".6" y2="1">
-          <stop offset="0" stopColor={ligue.clair} /><stop offset=".5" stopColor={ligue.clair} stopOpacity=".9" /><stop offset="1" stopColor={ligue.fonce} />
-        </linearGradient>
-        <linearGradient id={`${g}-i`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={ligue.fonce} /><stop offset="1" stopColor="#181c21" stopOpacity=".9" />
-        </linearGradient>
-        <linearGradient id={`${g}-c`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff3b0" /><stop offset="1" stopColor="#d99a00" />
-        </linearGradient>
+        <radialGradient id={`${g}-lueur`}><stop offset="0" stopColor={clair} stopOpacity=".75" /><stop offset=".55" stopColor={clair} stopOpacity=".18" /><stop offset="1" stopColor={clair} stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${g}-metal`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" /><stop offset=".25" stopColor={clair} /><stop offset=".7" stopColor={fonce} /><stop offset="1" stopColor="#14161c" /></linearGradient>
+        <linearGradient id={`${g}-coeur`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={fonce} /><stop offset="1" stopColor="#0d0f14" /></linearGradient>
+        <linearGradient id={`${g}-gemme`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" /><stop offset=".35" stopColor={clair} /><stop offset="1" stopColor={fonce} /></linearGradient>
+        <linearGradient id={`${g}-feu`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ff3d2e" /><stop offset=".6" stopColor="#ff9a3d" /><stop offset="1" stopColor="#ffe08a" /></linearGradient>
+        <filter id={`${g}-flou`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" /></filter>
+        <clipPath id={`${g}-blason`}><path d="M70 20 L102 32 L106 68 L70 118 L34 68 L38 32 Z" /></clipPath>
       </defs>
-      {maitre && <path d="M30 3l5-17 9 10 6-13 6 13 9-10 5 17z" fill={`url(#${g}-c)`} stroke="#8a5a00" strokeWidth="2.5" strokeLinejoin="round" />}
-      {/* anses, puis coupe, pied et socle */}
-      <path d={anse} fill="none" stroke={ligue.fonce} strokeWidth="7" strokeLinecap="round" />
-      <path d={anse} fill="none" stroke={ligue.clair} strokeWidth="3" strokeLinecap="round" />
-      <path d="M22 8h56v22c0 22-12 36-28 36S22 52 22 30z" fill={`url(#${g}-m)`} stroke={ligue.fonce} strokeWidth="3" strokeLinejoin="round" />
-      <rect x="17" y="3" width="66" height="9" rx="4.5" fill={`url(#${g}-m)`} stroke={ligue.fonce} strokeWidth="3" />
-      <path d="M44 65h12l3 15H41z" fill={`url(#${g}-m)`} stroke={ligue.fonce} strokeWidth="3" strokeLinejoin="round" />
-      <rect x="30" y="80" width="40" height="10" rx="3" fill={`url(#${g}-m)`} stroke={ligue.fonce} strokeWidth="3" />
-      <rect x="22" y="90" width="56" height="16" rx="4" fill={`url(#${g}-i)`} stroke={ligue.fonce} strokeWidth="3" />
-      <rect x="38" y="95" width="24" height="6" rx="2" fill={ligue.clair} opacity=".8" />
-      {i >= 2 && <g transform="translate(20 1) scale(.6)"><Embleme index={i} fill={`url(#${g}-i)`} stroke={ligue.fonce} /></g>}
-      <path d="M28 13h8v17c0 10 3 18 8 24-10-2-16-12-16-24z" fill="#fff" opacity=".35" />
+
+      {/* lueur de fond */}
+      {!verrouille && <circle className="ligue-lueur" cx="70" cy="66" r={46 + i * 4} fill={`url(#${g}-lueur)`} />}
+      {/* Maître : halo de flammes */}
+      {i >= 5 && (
+        <g className="ligue-halo" style={{ transformOrigin: "70px 66px" }}>
+          {Array.from({ length: 12 }, (_, k) => (
+            <path key={k} d="M70 4 C76 14 74 20 70 24 C66 20 64 14 70 4Z" fill={`url(#${g}-feu)`} transform={`rotate(${k * 30} 70 66)`} opacity=".9" />
+          ))}
+        </g>
+      )}
+      {/* ailes */}
+      {ailes > 0 && (
+        <g fill={`url(#${g}-metal)`} stroke={fonce} strokeWidth="2" strokeLinejoin="round">
+          <path d={AILE} transform={`translate(40 0) scale(${ailes}) translate(-40 0)`} />
+          <path d={AILE} transform={`translate(100 0) scale(-${ailes} ${ailes}) translate(-40 0)`} />
+        </g>
+      )}
+      {/* lames latérales (dès l'Argent) */}
+      {i >= 1 && (
+        <g fill={`url(#${g}-metal)`} stroke={fonce} strokeWidth="2" strokeLinejoin="round">
+          <path d="M40 34 L24 24 L36 46 Z" /><path d="M100 34 L116 24 L104 46 Z" />
+        </g>
+      )}
+      {/* couronne de pointes (dès le Platine) */}
+      {i >= 3 && (
+        <g fill={i >= 5 ? `url(#${g}-feu)` : `url(#${g}-metal)`} stroke={i >= 5 ? "#8a1d10" : fonce} strokeWidth="2" strokeLinejoin="round">
+          <path d="M56 28 L58 8 L66 24 Z" /><path d="M84 28 L82 8 L74 24 Z" /><path d="M64 24 L70 0 L76 24 Z" />
+        </g>
+      )}
+      {/* lame basse (dès le Diamant) */}
+      {i >= 4 && <path d="M62 108 L70 136 L78 108 Z" fill={`url(#${g}-metal)`} stroke={fonce} strokeWidth="2" strokeLinejoin="round" />}
+
+      {/* blason à facettes */}
+      <path d="M70 20 L102 32 L106 68 L70 118 L34 68 L38 32 Z" fill={`url(#${g}-metal)`} stroke={fonce} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M70 20 L102 32 L106 68 L70 118 Z" fill="#000" opacity=".16" />
+      <path d="M70 31 L93 40 L96 66 L70 104 L44 66 L47 40 Z" fill={`url(#${g}-coeur)`} stroke={clair} strokeOpacity=".7" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* gemme centrale lumineuse */}
+      {!verrouille && <path d="M70 42 L86 60 L70 86 L54 60 Z" fill={clair} filter={`url(#${g}-flou)`} opacity=".9" />}
+      <path d="M70 42 L86 60 L70 86 L54 60 Z" fill={`url(#${g}-gemme)`} stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M70 42 L78 60 L70 86 L62 60 Z" fill="#fff" opacity=".22" />
+      <path d="M54 60 H86" stroke="#fff" strokeOpacity=".45" strokeWidth="1" />
+      <path d="M70 42 L62 60 L54 60 Z" fill="#fff" opacity=".55" />
+      {/* rangs : un trait par ligue franchie (Bronze 1 … Maître 6) */}
+      <g fill={clair}>
+        {Array.from({ length: i + 1 }, (_, k) => <rect key={k} x={70 - (i + 1) * 3.5 + k * 7 + 0.75} y="92" width="5.5" height="3" rx="1.2" />)}
+      </g>
+      {/* éclat qui passe */}
+      {anime && (
+        <g clipPath={`url(#${g}-blason)`}>
+          <rect className="ligue-reflet" x="-10" y="0" width="14" height="140" fill="#fff" opacity=".5" transform="rotate(25 70 70)" />
+        </g>
+      )}
+      {/* étincelles (dès l'Or) */}
+      {anime && i >= 2 && (
+        <g fill="#fff">
+          <path className="ligue-eclat" d={etincelle(28, 18, 6)} />
+          <path className="ligue-eclat ligue-eclat-2" d={etincelle(116, 82, 5)} />
+          <path className="ligue-eclat ligue-eclat-3" d={etincelle(112, 14, 4)} />
+          {i >= 4 && <path className="ligue-eclat ligue-eclat-2" d={etincelle(22, 96, 5)} />}
+        </g>
+      )}
     </svg>
   );
   return tilt ? <TiltCard className="inline-block rounded-2xl">{svg}</TiltCard> : svg;
