@@ -105,13 +105,13 @@ Un seul joueur a joué : 0 battu, base 10, multiplicateur 1,00 → 10 points.
 
 ### Jeu du jour (D46)
 
-Chaque matière a **un jeu du jour**, toujours sur les questions du jour (découpage du cours du jour + quelques révisions, §1 du doc 03). Le jeu change chaque jour par roulement (`DEFI.FORMATS`), **décalé selon la matière** (D50) : le même jour, deux matières n'ont pas forcément le même jeu. Tous les joueurs d'un même jour d'une matière ont le même jeu (celui du premier qui l'a commencé) :
+Chaque matière a **un jeu du jour**, toujours sur les questions du jour (découpage du cours du jour + quelques révisions, §1 du doc 03). Depuis le 30/11/2026 (D54), le jeu suit le roulement **QCM → Relier → Memory** (`DEFI.FORMATS`), un cran par jour : jamais deux jours de suite le même jeu. Le point de départ dépend de la matière (D50) : le même jour, deux matières n'ont pas forcément le même jeu. Si le jour n'a pas assez de questions pour le Memory ou le Relier, il se joue en QCM. Tous les joueurs d'un même jour d'une matière ont le même jeu (celui du premier qui l'a commencé) :
 
 | Jeu | Déroulé | Classement du jour |
 |-----|---------|--------------------|
 | **QCM** | les 10 questions, une par une | erreurs, puis temps |
 | **Memory** | les QCM du jour (8 max., `DEFI.MEMORY_PAIRES`) en paires énoncé ↔ bonne réponse, face cachée ; chaque paire retournée est vérifiée par le serveur | **temps** seul (toutes les paires sont trouvées ; une paire ratée fait perdre du temps) |
-| **Mort subite** | QCM à la suite, **la première erreur termine la partie** | longueur de la série (= 10 − erreurs, les questions non jouées comptent comme erreurs), puis temps |
+| **Mort subite** (plus dans le roulement depuis D54 ; anciens jours seulement) | QCM à la suite, **la première erreur termine la partie** | longueur de la série (= 10 − erreurs, les questions non jouées comptent comme erreurs), puis temps |
 | **Relier** | chaque question à relier à sa réponse, piochée dans une réserve qui se vide | erreurs, puis temps |
 
 Le Memory a besoin d'au moins 4 paires (`DEFI.MEMORY_MIN_PAIRES`), Relier d'au moins 2 QCM : sinon le jour se joue en QCM. Un rattrapage garde le jeu de son jour. Les rangs, « joueurs battus » (§2) et gemmes se calculent avec le critère du jeu (`critereDe`).

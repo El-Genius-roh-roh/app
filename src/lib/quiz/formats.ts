@@ -5,8 +5,11 @@ import { DEFI } from "@/config/constants";
 import type { IconName } from "@/components/Icon";
 import type { Critere } from "../scoring";
 
-/** « vf » (Vrai ou faux) ne fait plus partie du roulement mais reste lisible pour les anciennes tentatives. */
-export type Format = (typeof DEFI.FORMATS)[number] | "vf";
+/** « mort_subite » et « vf » ne font plus partie du roulement mais restent lisibles pour les anciennes tentatives. */
+export type Format = (typeof DEFI.FORMATS)[number] | "mort_subite" | "vf";
+
+/** Roulement avant le 30/11/2026 (D46, D50) : gardé pour afficher le bon jeu des jours déjà joués. */
+const ANCIEN_ROULEMENT = ["qcm", "memory", "mort_subite", "relier"] as const;
 
 export const FORMATS: Record<Format, { titre: string; consigne: string; classement: string; icone: IconName }> = {
   qcm: { titre: "QCM", consigne: "Une question, plusieurs réponses : choisis la bonne.", classement: "Classement : d'abord les erreurs, puis le temps.", icone: "target" },
@@ -42,15 +45,26 @@ function decalage(subjectId: string): number {
   return h >>> 0;
 }
 
+const mod = (a: number, n: number) => ((a % n) + n) % n;
+
 /**
- * Jeu du jour d'une matière à une date de jeu : le roulement avance d'un cran chaque jour, décalé selon la matière
- * (D50) pour que, le même jour, toutes les matières n'aient pas le même jeu. Avant DEFI.DECALAGE_DEPUIS, roulement
- * commun à toutes les matières (les jeux déjà joués gardent leur jeu).
+ * Jeu du jour d'une matière à une date de jeu (D54) : QCM → Relier → Memory → QCM…, un cran par jour, donc jamais deux
+ * jours de suite le même jeu. Le point de départ dépend de la matière (le même jour, les matières n'ont pas toutes le
+ * même jeu) ; le premier jour du nouveau roulement est un QCM ou un Relier, jamais le jeu de la veille.
+ * Avant DEFI.ROULEMENT_DEPUIS : l'ancien roulement, pour les jours déjà joués.
  */
 export function formatDuJour(date: string, subjectId: string): Format {
+  const n = numeroDuJour(date);
+  if (date < DEFI.ROULEMENT_DEPUIS) {
+    const d = date >= DEFI.DECALAGE_DEPUIS ? decalage(subjectId) % ANCIEN_ROULEMENT.length : 0;
+    return ANCIEN_ROULEMENT[mod(n + d, ANCIEN_ROULEMENT.length)];
+  }
+  // premier jour : QCM ou Relier, jamais le jeu de la veille (ancien roulement)
+  const n0 = numeroDuJour(DEFI.ROULEMENT_DEPUIS);
+  const veille = ANCIEN_ROULEMENT[mod(n0 - 1 + decalage(subjectId) % ANCIEN_ROULEMENT.length, ANCIEN_ROULEMENT.length)];
+  const depart = veille === "qcm" ? 1 : veille === "relier" ? 0 : decalage(subjectId) % 2;
   const r = DEFI.FORMATS;
-  const d = date >= DEFI.DECALAGE_DEPUIS ? decalage(subjectId) % r.length : 0;
-  return r[(((numeroDuJour(date) + d) % r.length) + r.length) % r.length];
+  return r[mod(n - n0 + depart, r.length)];
 }
 
 /** Relier a besoin d'au moins deux QCM, le Memory de DEFI.MEMORY_MIN_PAIRES paires : sinon on retombe sur le QCM. */

@@ -44,10 +44,22 @@ describe("Relier", () => {
 });
 
 describe("jeu du jour (D46)", () => {
-  it("roulement QCM, Memory, Mort subite, Relier", () => {
-    expect([...DEFI.FORMATS].sort()).toEqual(["memory", "mort_subite", "qcm", "relier"]);
-    const vus = new Set(Array.from({ length: 4 }, (_, i) => formatDuJour(addDays("2026-11-30", i), "matiere-a")));
-    expect(vus.size).toBe(4);
+  it("roulement QCM, Relier, Memory (D54)", () => {
+    expect([...DEFI.FORMATS]).toEqual(["qcm", "relier", "memory"]);
+    const vus = new Set(Array.from({ length: 3 }, (_, i) => formatDuJour(addDays("2026-11-30", i), "matiere-a")));
+    expect(vus.size).toBe(3);
+  });
+  it("jamais deux jours de suite le même jeu, ni Memory le premier jour (D54)", () => {
+    for (let m = 0; m < 30; m++) {
+      const jours = Array.from({ length: 40 }, (_, i) => formatDuJour(addDays("2026-11-30", i), `matiere-${m}`));
+      expect(jours[0]).not.toBe("memory");
+      expect(jours[0]).not.toBe(formatDuJour("2026-11-29", `matiere-${m}`));
+      jours.slice(1).forEach((f, i) => expect(f).not.toBe(jours[i]));
+    }
+  });
+  it("le 29/11 garde l'ancien roulement (jours déjà joués)", () => {
+    const jeux = new Set(Array.from({ length: 12 }, (_, i) => formatDuJour("2026-11-29", `matiere-${i}`)));
+    expect(jeux.size).toBeGreaterThan(1);
   });
   it("Memory sans assez de paires retombe sur le QCM", () => {
     expect(formatJouable("memory", 8, DEFI.MEMORY_MIN_PAIRES)).toBe("memory");

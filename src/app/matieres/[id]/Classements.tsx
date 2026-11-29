@@ -55,8 +55,8 @@ export default async function Classements({ subjectId, nom, groupId, userId, tod
       </section>
 
       <section className="card space-y-3">
-        <h2 className="h2">Évolution</h2>
-        <ScoreChart data={history} meId={userId} maxQuestions={CONFIG.QUESTIONS_PAR_JOUR} />
+        <h2 className="h2">Évolution des gemmes</h2>
+        <ScoreChart data={history} meId={userId} />
       </section>
 
       {podiums.length > 0 && (

@@ -8,16 +8,17 @@ import type { SeasonHistory } from "@/lib/ranking";
 const SERIES = ["#3d7efc", "#aa7e05", "#1f9e93", "#dd5403", "#d6407a", "#7f8791", "#6f8f1c", "#b0703a"];
 const H = 240, M = { t: 12, r: 16, b: 26, l: 34 };
 
-type Mode = "cumul" | "note";
-
 function niceMax(v: number) {
   if (v <= 0) return 10;
   const p = 10 ** Math.floor(Math.log10(v));
   return ([1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= v) ?? 10 * p);
 }
 
-export default function ScoreChart({ data, meId, maxQuestions }: { data: SeasonHistory; meId: string; maxQuestions: number }) {
-  const [mode, setMode] = useState<Mode>("cumul");
+/**
+ * Évolution des gemmes de la saison (cumul jour après jour). Seuls les joueurs qui ont joué au moins un jeu du jour de la
+ * saison apparaissent, et leur ligne commence à leur premier jeu (sinon : lignes plates à 0 pour ceux qui n'ont jamais joué).
+ */
+export default function ScoreChart({ data, meId }: { data: SeasonHistory; meId: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const [w, setW] = useState(600);
   const box = useRef<HTMLDivElement>(null);
@@ -33,24 +34,25 @@ export default function ScoreChart({ data, meId, maxQuestions }: { data: SeasonH
   // au-delà de 8 joueurs, on garde les 8 meilleurs (une 9e couleur ne serait plus distinguable)
   const { series, caches } = useMemo(() => {
     const total = (p: SeasonHistory["joueurs"][number]) => p.points.reduce<number>((a, b) => a + (b ?? 0), 0);
-    const all = data.joueurs.map((p, i) => ({ ...p, i }));
+    const all = data.joueurs.map((p, i) => ({ ...p, i })).filter((p) => p.points.some((v) => v !== null));
     const kept = all.length > SERIES.length ? [...all].sort((a, b) => total(b) - total(a)).slice(0, SERIES.length).sort((a, b) => a.i - b.i) : all;
     return {
       series: kept.map((p, k) => {
-        let acc = 0;
-        const cumul = p.points.map((v) => (acc += v ?? 0));
-        return { ...p, color: SERIES[k], values: mode === "cumul" ? cumul : p.scores };
+        // avant son premier jeu : pas de point ; ensuite, un jour sans jeu garde le total de la veille
+        let acc: number | null = null;
+        const values = p.points.map((v) => (v === null ? acc : (acc = (acc ?? 0) + v)));
+        return { ...p, color: SERIES[k], values };
       }),
       caches: all.length - kept.length,
     };
-  }, [data, mode]);
+  }, [data]);
 
   const n = data.jours.length;
-  if (n < 1 || data.joueurs.length === 0) {
+  if (n < 1 || series.length === 0) {
     return <p className="muted">Le graphique apparaîtra dès le premier quiz.</p>;
   }
 
-  const yMax = mode === "note" ? maxQuestions : niceMax(Math.max(...series.flatMap((s) => s.values.map((v) => v ?? 0))));
+  const yMax = niceMax(Math.max(...series.flatMap((s) => s.values.map((v) => v ?? 0))));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(k * yMax * 10) / 10);
   const iw = w - M.l - M.r, ih = H - M.t - M.b;
   const y = (v: number) => M.t + ih - (v / yMax) * ih;
@@ -83,14 +85,7 @@ export default function ScoreChart({ data, meId, maxQuestions }: { data: SeasonH
 
   return (
     <div className="space-y-3">
-      <div className="flex rounded-[14px] bg-surface-2 p-1" role="tablist">
-        {([["cumul", "Gemmes de la saison"], ["note", `Note du jour /${maxQuestions}`]] as const).map(([m, label]) => (
-          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-            className={`min-h-10 flex-1 rounded-[10px] px-3 text-sm font-bold transition-colors ${mode === m ? "bg-surface text-accent-fort shadow-[0_2px_0_var(--color-ligne)]" : "text-texte-3 hover:text-texte-2"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <p className="muted text-sm">Gemmes cumulées depuis le début de la saison.</p>
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {series.map((s) => (
@@ -102,7 +97,7 @@ export default function ScoreChart({ data, meId, maxQuestions }: { data: SeasonH
       </ul>
 
       <div ref={box} className="relative" onPointerLeave={() => setHover(null)}>
-        <svg width={w} height={H} role="img" aria-label={`Évolution des ${mode === "cumul" ? "gemmes de la saison" : "notes du jour"} par joueur`}>
+        <svg width={w} height={H} role="img" aria-label="Évolution des gemmes de la saison par joueur">
           {ticks.map((t) => (
             <g key={t}>
               <line x1={M.l} x2={w - M.r} y1={y(t)} y2={y(t)} className="stroke-ligne" strokeWidth="1" />
@@ -140,7 +135,7 @@ export default function ScoreChart({ data, meId, maxQuestions }: { data: SeasonH
               <p key={s.userId} className="flex items-center gap-1.5 text-texte-2">
                 <span className="inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />
                 <span className="flex-1 truncate">{s.pseudo}</span>
-                <span className="num font-bold">{v === null ? "absent" : mode === "cumul" ? `${v} tr.` : `${v}/${maxQuestions}`}</span>
+                <span className="num font-bold">{v === null ? "pas encore joué" : `${v} gemmes`}</span>
               </p>
             ))}
           </div>

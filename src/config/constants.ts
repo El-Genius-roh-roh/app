@@ -103,11 +103,12 @@ export const SOLO = {
 // Toujours sur les questions du jour (découpage du cours du jour + quelques révisions).
 // Classement : QCM et Relier = erreurs puis temps ; Mort subite = plus longue série puis temps ; Memory = temps.
 export const DEFI = {
-  FORMATS: ["qcm", "memory", "mort_subite", "relier"] as const,
+  FORMATS: ["qcm", "relier", "memory"] as const, // roulement du jeu du jour, dans cet ordre (D54)
   MEMORY_PAIRES: 8, // paires du Memory du jour (16 cartes), tirées des QCM du jour
   MEMORY_MIN_PAIRES: 4, // en dessous, le jour retombe sur le QCM
   MEMORY_DELAI_ERREUR_MS: 1500, // deux cartes qui ne vont pas ensemble restent visibles ce temps (ou jusqu'au clic suivant)
-  DECALAGE_DEPUIS: "2026-11-29", // à partir de cette date, le roulement est décalé selon la matière (D50)
+  DECALAGE_DEPUIS: "2026-11-29", // ancien roulement (4 jeux) décalé selon la matière, ce jour-là seulement (D50)
+  ROULEMENT_DEPUIS: "2026-11-30", // roulement QCM → Relier → Memory (D54)
 };
 
 // Relier : chaque notion (ou question) avec sa définition (ou réponse), en touchant l'une puis l'autre
