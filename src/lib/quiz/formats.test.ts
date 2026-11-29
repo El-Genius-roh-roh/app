@@ -57,6 +57,9 @@ describe("jeu du jour (D46)", () => {
       jours.slice(1).forEach((f, i) => expect(f).not.toBe(jours[i]));
     }
   });
+  it("le 29/11 : jamais Memory (le 28/11 en était un partout)", () => {
+    for (let m = 0; m < 30; m++) expect(formatDuJour("2026-11-29", `matiere-${m}`)).not.toBe("memory");
+  });
   it("le 29/11 garde l'ancien roulement (jours déjà joués)", () => {
     const jeux = new Set(Array.from({ length: 12 }, (_, i) => formatDuJour("2026-11-29", `matiere-${i}`)));
     expect(jeux.size).toBeGreaterThan(1);

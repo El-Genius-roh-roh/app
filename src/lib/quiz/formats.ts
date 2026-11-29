@@ -48,6 +48,16 @@ function decalage(subjectId: string): number {
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /**
+ * Ancien roulement (jours avant DEFI.ROULEMENT_DEPUIS). Le 28/11 était un Memory partout : le 29/11, une matière qui
+ * retombait sur le Memory a un Relier à la place (D54), pour ne pas avoir deux Memory de suite.
+ */
+function ancienFormat(date: string, subjectId: string): Format {
+  const decale = date >= DEFI.DECALAGE_DEPUIS;
+  const f = ANCIEN_ROULEMENT[mod(numeroDuJour(date) + (decale ? decalage(subjectId) % ANCIEN_ROULEMENT.length : 0), ANCIEN_ROULEMENT.length)];
+  return decale && f === "memory" ? "relier" : f;
+}
+
+/**
  * Jeu du jour d'une matière à une date de jeu (D54) : QCM → Relier → Memory → QCM…, un cran par jour, donc jamais deux
  * jours de suite le même jeu. Le point de départ dépend de la matière (le même jour, les matières n'ont pas toutes le
  * même jeu) ; le premier jour du nouveau roulement est un QCM ou un Relier, jamais le jeu de la veille.
@@ -55,13 +65,10 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
  */
 export function formatDuJour(date: string, subjectId: string): Format {
   const n = numeroDuJour(date);
-  if (date < DEFI.ROULEMENT_DEPUIS) {
-    const d = date >= DEFI.DECALAGE_DEPUIS ? decalage(subjectId) % ANCIEN_ROULEMENT.length : 0;
-    return ANCIEN_ROULEMENT[mod(n + d, ANCIEN_ROULEMENT.length)];
-  }
+  if (date < DEFI.ROULEMENT_DEPUIS) return ancienFormat(date, subjectId);
   // premier jour : QCM ou Relier, jamais le jeu de la veille (ancien roulement)
   const n0 = numeroDuJour(DEFI.ROULEMENT_DEPUIS);
-  const veille = ANCIEN_ROULEMENT[mod(n0 - 1 + decalage(subjectId) % ANCIEN_ROULEMENT.length, ANCIEN_ROULEMENT.length)];
+  const veille = ancienFormat(DEFI.DECALAGE_DEPUIS, subjectId);
   const depart = veille === "qcm" ? 1 : veille === "relier" ? 0 : decalage(subjectId) % 2;
   const r = DEFI.FORMATS;
   return r[mod(n - n0 + depart, r.length)];
