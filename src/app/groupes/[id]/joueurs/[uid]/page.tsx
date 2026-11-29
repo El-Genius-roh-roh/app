@@ -12,6 +12,8 @@ import { fmtMs } from "@/components/RankTable";
 import Avatar from "@/components/Avatar";
 import NextButton from "@/components/NextButton";
 import Icon from "@/components/Icon";
+import { relation } from "@/lib/amis";
+import { ajouter } from "@/app/amis/actions";
 
 /** Fiche d'un joueur dans un groupe : ouverte en touchant son nom dans un classement. */
 export default async function Joueur({ params }: { params: Promise<{ id: string; uid: string }> }) {
@@ -41,6 +43,7 @@ export default async function Joueur({ params }: { params: Promise<{ id: string;
   const i = ordre.findIndex((l) => l.userId === uid);
   const suivant = ordre.length > 1 ? ordre[(i + 1) % ordre.length] : null;
   const moi = uid === u.id;
+  const rel = moi ? null : await relation(u.id, uid);
 
   const Stat = ({ v, l, icon }: { v: string; l: string; icon: "play" | "target" | "trophy" | "clock" }) => (
     <div className="card p-3.5">
@@ -63,6 +66,16 @@ export default async function Joueur({ params }: { params: Promise<{ id: string;
               <Icon name="pencil" size={14} />Modifier mon profil
             </Link>
           )}
+          {rel && (rel === "aucune" || rel === "recue"
+            ? <form action={ajouter} className="mt-3">
+                <input type="hidden" name="ami" value={uid} /><input type="hidden" name="retour" value={`/groupes/${id}/joueurs/${uid}`} />
+                <button className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-sm font-bold text-accent-fort">
+                  <Icon name="userPlus" size={15} />{rel === "recue" ? "Accepter sa demande d'ami" : "Ajouter en ami"}
+                </button>
+              </form>
+            : <p className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface/80 px-3 text-sm font-bold text-texte-2">
+                <Icon name={rel === "amis" ? "users" : "clock"} size={15} />{rel === "amis" ? "Vous êtes amis" : "Demande d'ami envoyée"}
+              </p>)}
         </div>
       </header>
 

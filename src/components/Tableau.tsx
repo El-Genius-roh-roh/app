@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Defi, Succes as SuccesData } from "@/lib/succes";
 import type { ClassementGroupe } from "@/lib/tableau";
 import { GainTrophees, TropheesCompteur } from "./Trophees";
-import Icon from "./Icon";
+import Icon, { type IconName } from "./Icon";
+import Badges from "./Badges";
 import Details from "./Details";
 
 const MODE = { quiz: { label: "Quiz", cls: "bg-accent-doux text-accent-fort" }, solo: { label: "Solo", cls: "bg-or-doux text-or" }, multi: { label: "Multi", cls: "bg-energie-doux text-energie" } } as const;
@@ -84,34 +85,6 @@ export function MonClassement({ classements }: { classements: ClassementGroupe[]
 
 /** Mes succès : médailles débloquées en couleur, les autres en gris avec leur progression. */
 export function MesSucces({ succes }: { succes: SuccesData[] }) {
-  const obtenus = succes.filter((s) => s.obtenu).length;
-  const tries = [...succes].sort((a, b) => +b.obtenu - +a.obtenu);
-  return (
-    <section className="card space-y-3" aria-labelledby="t-succes">
-      <div className="flex items-baseline justify-between">
-        <h2 id="t-succes" className="h2">Mes succès</h2>
-        <span className="num text-sm text-texte-3">{obtenus}/{succes.length}</span>
-      </div>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
-        {tries.map((s) => (
-          <li key={s.id} title={s.description}
-            className={`relative flex flex-col items-center gap-1 rounded-[14px] border-2 p-2.5 text-center ${s.obtenu ? "border-or/35 bg-or-doux" : "border-ligne bg-surface-2"}`}>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${s.obtenu ? "bg-or-vif text-sur-or shadow-[0_2px_0_color-mix(in_oklab,var(--color-or)_60%,black)]" : "bg-surface text-texte-3"}`}>
-              <Icon name={s.icone} size={20} />
-            </span>
-            {s.obtenu && (s.nombre ?? 0) > 1 && <span className="absolute top-1 right-1 rounded-full bg-or px-1.5 font-num text-[11px] font-bold text-fond">×{s.nombre}</span>}
-            {s.titre && s.obtenu && <span className="absolute top-1 left-1 rounded-full bg-accent px-1.5 text-[9.5px] font-bold text-sur-accent uppercase">Titre</span>}
-            <span className={`text-[11.5px] leading-tight font-semibold ${s.obtenu ? "text-texte" : "text-texte-3"}`}>{s.nom}</span>
-            {!s.obtenu && s.progres && (
-              <span className="w-full space-y-0.5">
-                <span className="block h-1.5 overflow-hidden rounded-full bg-ligne"><span className="block h-full rounded-full bg-or" style={{ width: `${(100 * s.progres.n) / s.progres.cible}%` }} /></span>
-                <span className="num block text-[10.5px] text-texte-3">{s.progres.n}/{s.progres.cible}</span>
-              </span>
-            )}
-            <span className="sr-only">{s.description}. {s.obtenu ? "Débloqué" : "À débloquer"}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  const cumulables = new Set(["premier", "sans-faute", "rapide"]);
+  return <Badges id="t-succes" titre="Mes succès" badges={succes.map((s) => ({ ...s, icone: s.icone as IconName, cumulable: cumulables.has(s.id) }))} />;
 }

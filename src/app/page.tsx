@@ -11,6 +11,7 @@ import AutoRefresh from "@/components/AutoRefresh";
 import Details from "@/components/Details";
 import { Defis, MesSucces, MonClassement } from "@/components/Tableau";
 import { tableauDeBord } from "@/lib/tableau";
+import Notifications from "@/components/Notifications";
 import { sqlNbCartes } from "@/lib/notions-extraction";
 
 type Jour = { day_id: string; subject_id: string; matiere: string; groupe: string; jour: number; date: string; format: Format | null; statut: string | null; erreurs: number | null; rang: number | null };
@@ -99,6 +100,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
 
       <div className="space-y-7 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-10 lg:space-y-0">
         <div className="space-y-7">
+          <Notifications compact />
           <section className="space-y-3" aria-labelledby="t-groupes">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="t-groupes" className="h2">Mes groupes</h2>

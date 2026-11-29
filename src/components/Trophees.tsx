@@ -1,7 +1,8 @@
 import { LIGUES } from "@/config/constants";
 import Link from "next/link";
 import { ligueDe, type Ligue, type Vitrine as VitrineData } from "@/lib/trophees";
-import Icon from "./Icon";
+import Icon, { type IconName } from "./Icon";
+import Badges from "./Badges";
 import TiltCard from "./TiltCard";
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
@@ -214,34 +215,15 @@ export function LigueCard({ trophees, enJeu = 0, serie = 0, lien = true }: { tro
 /* ------------------------------------------------------------------ badges */
 
 /** Icône de chaque badge (trait). */
-const BADGE_ICONE = (id: string) =>
+const BADGE_ICONE = (id: string): IconName =>
   id === "premier" ? "trophy" : id === "sans-faute" ? "target" : id === "rapide" ? "clock" : id.startsWith("serie") ? "flame" : "book";
 
-/** Badges à débloquer : gagnés en couleur, à débloquer en gris. */
+/** Badges des quiz du jour d'un joueur dans un groupe (médailles, D58). */
 export function Vitrine({ data, titre = "Mes badges" }: { data: VitrineData; titre?: string }) {
-  const gagnes = data.trophees.filter((t) => t.nombre > 0).length;
-  return (
-    <section className="card space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h2 className="h2">{titre}</h2>
-        <span className="num text-sm text-texte-3">{gagnes}/{data.trophees.length}</span>
-      </div>
-      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
-        {data.trophees.map((t) => {
-          const ok = t.nombre > 0;
-          return (
-            <li key={t.id} title={t.description}
-              className={`relative flex flex-col items-center rounded-[12px] border-2 p-2.5 text-center ${ok ? "border-or/30 bg-or-doux" : "border-ligne bg-surface-2"}`}>
-              <Icon name={BADGE_ICONE(t.id)} size={24} className={ok ? "text-or" : "text-texte-3 opacity-50"} />
-              {ok && t.cumulable && <span className="absolute top-1 right-1 rounded-full bg-or px-1.5 font-num text-[11px] font-bold text-fond">×{t.nombre}</span>}
-              <span className={`mt-1 text-[11px] leading-tight font-medium ${ok ? "text-texte" : "text-texte-3"}`}>{t.nom}</span>
-              <span className="sr-only">{ok ? "débloqué" : "à débloquer"}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+  return <Badges id="t-vitrine" titre={titre} badges={data.trophees.map((t) => ({
+    id: t.id, nom: t.nom, description: t.description, icone: BADGE_ICONE(t.id), obtenu: t.nombre > 0,
+    nombre: t.cumulable ? t.nombre : undefined, cumulable: t.cumulable,
+  }))} />;
 }
 
 /** Pastilles des exploits d'un jour (classement du jour). */

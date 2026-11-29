@@ -121,6 +121,19 @@ export const RELIER = {
 };
 
 // Tableau de bord personnel (D38) : succès à débloquer
+// Notifications (D57)
+export const NOTIF = {
+  RAPPEL_HEURE: 18, // heure (Paris) du rappel quotidien, s'il reste des jeux du jour à jouer
+  VERIFICATION_MS: 5 * 60_000, // le serveur vérifie toutes les 5 min s'il faut envoyer le rappel
+  MAX_EXPLOITS_PAR_JOUR: 5, // au plus N notifications « exploit » reçues par jour et par joueur
+};
+
+// Amis (D56)
+export const AMIS = {
+  RECHERCHE_MIN: 2, // caractères minimum pour chercher un pseudo
+  RECHERCHE_MAX_RESULTATS: 8,
+};
+
 export const SUCCES = {
   FIDELE_JOURS: [7, 30], // ouvrir l'application N jours d'affilée
   SESSIONS: 10, // flashcards, Memory, parties d'Arène

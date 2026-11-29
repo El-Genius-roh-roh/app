@@ -253,7 +253,11 @@ export async function finishAttempt(attemptId: string, statut: "terminee" | "clo
   const done = await q(
     "update attempts set statut=$2, finished_at=$3, erreurs=$4, duree_ms=$5 where id=$1 and statut='en_cours' returning id",
     [attemptId, statut, new Date(end), erreurs, Math.max(0, end - started)]);
-  if (done.length) await recomputeDay(a.game_day_id);
+  if (done.length) {
+    await recomputeDay(a.game_day_id);
+    // record ou sans-faute : le groupe et les amis sont prévenus (D57), sans faire attendre le joueur
+    if (statut === "terminee") void import("../notifications").then((n) => n.notifierExploit(attemptId));
+  }
 }
 
 /** Résultats du jour (provisoires tant que le jour n'est pas figé). */

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { consumeMagicLink, setSession } from "@/lib/auth";
 import { url } from "@/lib/url";
@@ -10,5 +11,8 @@ export async function GET(req: NextRequest) {
   const id = await consumeMagicLink(token);
   if (!id) return go("/login?err=1");
   await setSession(id);
+  // lien d'invitation d'un ami ouvert avant de se connecter (D56) : on y revient
+  const invitation = (await cookies()).get("invitation_ami")?.value;
+  if (invitation && /^[A-Za-z0-9]+$/.test(invitation)) return go(`/ami/${invitation}`);
   return go("/");
 }

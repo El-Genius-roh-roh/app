@@ -359,3 +359,17 @@
     font-weight: 800; font-size: 1.75rem;
   }
 }
+
+/* Médailles des badges (D58) : reflet qui passe, petit saut au survol, halo pour les légendaires. */
+.medaille-reflet { transform-box: view-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .medaille-ok { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .badge-carte:hover .medaille-ok, .badge-carte:focus-within .medaille-ok { transform: translateY(-3px) rotate(-4deg) scale(1.06); }
+  .medaille-ok .medaille-reflet { animation: medaille-reflet 4.5s ease-in-out infinite; }
+  .badge-carte:nth-child(3n+2) .medaille-reflet { animation-delay: 1.5s; }
+  .badge-carte:nth-child(3n) .medaille-reflet { animation-delay: 3s; }
+  .medaille-legende { animation: medaille-halo 2.8s ease-in-out infinite; }
+}
+@keyframes medaille-reflet { 0%, 70% { translate: 0 0; } 100% { translate: 140px 0; } }
+@keyframes medaille-halo { 0%, 100% { filter: drop-shadow(0 0 4px rgb(138 107 255 / .45)); } 50% { filter: drop-shadow(0 0 12px rgb(255 111 207 / .7)); } }
+.medaille-verrou svg { opacity: .45; filter: saturate(0); }

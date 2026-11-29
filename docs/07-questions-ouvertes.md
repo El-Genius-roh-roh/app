@@ -53,4 +53,8 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q42 | Le classement des trophées d'un groupe compte-t-il les autres groupes ? | Non : il compte les trophées gagnés dans les matières du groupe. La ligue affichée à côté, elle, est la ligue unique du joueur (tous groupes) |
 | Q43 | Combien de bonus pour le dernier quart ? | +20 % des gemmes du jeu du jour (« un tout petit peu plus ») ; réglable dans `CONFIG.BONUS_DERNIER_QUART` |
 | Q44 | Dernier quart avec 2 ou 3 joueurs ? | Le quart est arrondi au-dessus : avec 2 à 4 joueurs classés, le dernier en profite |
+| Q45 | Qui reçoit la notification d'un record ou d'un sans-faute ? | Les membres du groupe de la matière et les amis du joueur (pas lui-même), au plus 5 par jour et par joueur |
+| Q46 | Qu'est-ce qu'un record ? | La meilleure partie jamais faite dans la matière pour ce jeu (QCM, Relier, Memory…), selon le critère du classement du jour ; pas de record à la toute première partie |
+| Q47 | À quelle heure le rappel ? | 18 h (Paris), un seul par jour, seulement s'il reste des jeux du jour (`NOTIF.RAPPEL_HEURE`) |
+| Q48 | Le lien d'invitation d'ami demande-t-il une acceptation ? | Non : celui qui ouvre le lien devient ami directement (le lien a été envoyé exprès). La recherche par pseudo, elle, envoie une demande |
 
