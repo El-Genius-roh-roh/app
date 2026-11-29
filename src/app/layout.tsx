@@ -13,7 +13,12 @@ const texte = localFont({ src: "./fonts/geist.woff2", weight: "100 900", variabl
 const titre = localFont({ src: "./fonts/bricolage.woff2", weight: "700 800", variable: "--nf-titre", display: "swap" });
 const code = localFont({ src: "./fonts/geist-mono.woff2", weight: "100 900", variable: "--nf-code", display: "swap" });
 
-export const metadata: Metadata = { title: APP_NAME, description: "Révisions gamifiées entre amis", manifest: `${BASE}/manifest.webmanifest` };
+// Application installable (« Ajouter à l'écran d'accueil ») : manifeste + icônes PNG (Android) et apple-touch-icon (iPhone).
+export const metadata: Metadata = {
+  title: APP_NAME, description: "Révisions gamifiées entre amis", manifest: `${BASE}/manifest.webmanifest`,
+  icons: { icon: `${BASE}/icon.svg`, apple: `${BASE}/apple-touch-icon.png` },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+};
 export const viewport: Viewport = {
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f7fb" }, { media: "(prefers-color-scheme: dark)", color: "#181c21" }],
   colorScheme: "light dark", width: "device-width", initialScale: 1,
