@@ -143,3 +143,17 @@ describe("choix des mini-jeux (D63)", () => {
     expect(jeuxValides(["memory", "truc", "qcm", "qcm"])).toEqual(["qcm", "memory"]);
   });
 });
+
+describe("Mort subite au choix (D63)", () => {
+  it("cochable, dans le roulement, jamais deux jours de suite", () => {
+    expect(jeuxValides(["mort_subite", "qcm"])).toEqual(["qcm", "mort_subite"]);
+    const r = [{ depuis: "2026-12-01", jeux: ["qcm", "mort_subite"] }];
+    const j = Array.from({ length: 8 }, (_, i) => formatDuJour(addDays("2026-12-01", i), "matiere-a", r));
+    expect(new Set(j)).toEqual(new Set(["qcm", "mort_subite"]));
+    j.slice(1).forEach((f, i) => expect(f).not.toBe(j[i]));
+  });
+  it("pas dans le roulement par défaut", () => {
+    const j = Array.from({ length: 9 }, (_, i) => formatDuJour(addDays("2026-12-01", i), "matiere-a"));
+    expect(j).not.toContain("mort_subite");
+  });
+});

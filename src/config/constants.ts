@@ -103,7 +103,8 @@ export const SOLO = {
 // Toujours sur les questions du jour (découpage du cours du jour + quelques révisions).
 // Classement : QCM et Relier = erreurs puis temps ; Mort subite = plus longue série puis temps ; Memory = temps.
 export const DEFI = {
-  FORMATS: ["qcm", "relier", "memory"] as const, // roulement du jeu du jour, dans cet ordre (D54)
+  FORMATS: ["qcm", "relier", "memory"] as const, // roulement du jeu du jour par défaut, dans cet ordre (D54)
+  JEUX_AU_CHOIX: ["qcm", "relier", "memory", "mort_subite"] as const, // mini-jeux que l'admin peut cocher (D63), dans l'ordre du roulement
   MEMORY_PAIRES: 8, // paires du Memory du jour (16 cartes), tirées des QCM du jour
   MEMORY_MIN_PAIRES: 4, // en dessous, le jour retombe sur le QCM
   MEMORY_DELAI_ERREUR_MS: 1500, // deux cartes qui ne vont pas ensemble restent visibles ce temps (ou jusqu'au clic suivant)

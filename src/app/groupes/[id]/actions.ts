@@ -24,9 +24,9 @@ export async function creerMatiere(fd: FormData) {
     "insert into subjects(group_id,nom,created_by,date_debut,jours_par_saison,nb_saisons) values ($1,$2,$3,$4,$5,$6) returning id",
     [id, nom, user.id, debut, jours, saisons]);
   await q("insert into subject_players(subject_id,user_id) select $1,user_id from group_members where group_id=$2", [s.id, id]);
-  // mini-jeux choisis (D63) : tous par défaut, sinon on garde le choix dès le premier jour
+  // mini-jeux choisis (D63) : roulement par défaut s'il n'y a rien de coché ou exactement les jeux par défaut
   const jeux = jeuxValides(fd.getAll("jeux").map(String));
-  if (jeux.length > 0 && jeux.length < DEFI.FORMATS.length) await q("insert into subject_jeux(subject_id,depuis,jeux) values ($1,$2,$3)", [s.id, debut, jeux]);
+  if (jeux.length > 0 && jeux.join() !== DEFI.FORMATS.join()) await q("insert into subject_jeux(subject_id,depuis,jeux) values ($1,$2,$3)", [s.id, debut, jeux]);
   redirect(`/matieres/${s.id}`);
 }
 

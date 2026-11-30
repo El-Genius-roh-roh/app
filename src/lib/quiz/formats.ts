@@ -76,10 +76,10 @@ function roulementParDefaut(date: string, subjectId: string): Format {
 
 /** Mini-jeux choisis pour une matière à partir d'une date de jeu (D63). */
 export type Roulement = { depuis: string; jeux: string[] }[];
-export type JeuChoisi = (typeof DEFI.FORMATS)[number];
+export type JeuChoisi = (typeof DEFI.JEUX_AU_CHOIX)[number];
 
 /** Liste propre de mini-jeux (connus, sans doublon, dans l'ordre du roulement) ; vide si aucun. */
-export const jeuxValides = (jeux: string[]): JeuChoisi[] => DEFI.FORMATS.filter((f) => jeux.includes(f));
+export const jeuxValides = (jeux: string[]): JeuChoisi[] => DEFI.JEUX_AU_CHOIX.filter((f) => jeux.includes(f));
 
 /**
  * Jeu du jour d'une matière à une date de jeu.
