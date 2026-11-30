@@ -4,8 +4,10 @@ import IaPanel from "./IaPanel";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { getSubjectFor } from "@/lib/subjects";
-import { importer, supprimer, monter, genererQuiz, jourSuivant, renommerMatiere, supprimerMatiere } from "./actions";
+import { getSubjectFor, jeuxEnVigueur, roulementDe } from "@/lib/subjects";
+import ChoixJeux from "@/components/ChoixJeux";
+import { FORMATS, type Format } from "@/lib/quiz/formats";
+import { importer, supprimer, monter, genererQuiz, jourSuivant, renommerMatiere, supprimerMatiere, changerJeux } from "./actions";
 import ConfirmButton from "@/components/ConfirmButton";
 import NextButton from "@/components/NextButton";
 import { todayParis } from "@/lib/clock";
@@ -23,9 +25,9 @@ function Statut({ s, erreur }: { s: Doc["statut"]; erreur: string | null }) {
   return <Icon name="check" size={17} className="text-ok" label="Prêt" />;
 }
 
-export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string }> }) {
+export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string; jeux?: string }> }) {
   const { id } = await params;
-  const { saison: saisonParam } = await searchParams;
+  const { saison: saisonParam, jeux: jeuxMsg } = await searchParams;
   const u = await requireUser();
   const ctx = await getSubjectFor(id, u.id);
   if (!ctx) notFound();
@@ -36,6 +38,8 @@ export default async function Matiere({ params, searchParams }: { params: Promis
   const enCours = docs.some((d) => d.statut === "traitement");
   if (!enCours) preparerEnArrierePlan(id); // l'IA prépare les prochains quiz sans bloquer la page
   const etatIA = canManage ? etatGenerationIA(id) : null;
+  const { jeux, prochain } = jeuxEnVigueur(await roulementDe(id), today);
+  const nomsJeux = (l: string[]) => l.map((f) => FORMATS[f as Format]?.titre ?? f).join(" · ");
   const soeurs = await q<{ id: string; nom: string }>("select id,nom from subjects where group_id=$1 order by created_at", [s.group_id]);
   const suivante = soeurs.length > 1 ? soeurs[(soeurs.findIndex((m) => m.id === id) + 1) % soeurs.length] : null;
 
@@ -141,6 +145,22 @@ export default async function Matiere({ params, searchParams }: { params: Promis
             <form action={genererQuiz}><input type="hidden" name="subject" value={id} /><button className="btn-white">Générer (simulé)</button></form>
             <form action={jourSuivant}><input type="hidden" name="subject" value={id} /><button className="btn-white">Jour suivant</button></form>
           </div>
+        </details>
+      )}
+      {ctx.role === "admin" && (
+        <details className="card group/j" open={!!jeuxMsg}>
+          <summary className="flex min-h-11 items-center gap-2 font-medium text-texte-2">
+            <Icon name="cards" size={18} />Mini-jeux · <span className="text-texte">{nomsJeux(jeux)}</span>
+            <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/j:rotate-90" />
+          </summary>
+          <form action={changerJeux} className="mt-3 space-y-3">
+            <input type="hidden" name="subject" value={id} />
+            <ChoixJeux coches={prochain?.jeux ?? jeux} />
+            {jeuxMsg && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Enregistré : le nouveau roulement commence {jeuxMsg === "demain" ? "demain (le jeu d'aujourd'hui a déjà été commencé)" : "dès aujourd'hui"}.</p>}
+            {!jeuxMsg && prochain && <p className="text-sm text-texte-2">À partir de demain : {nomsJeux(prochain.jeux)}.</p>}
+            <p className="text-xs text-texte-3">Seul l&apos;admin du groupe peut changer les mini-jeux, même en pleine saison. Si le jeu du jour a déjà été commencé, le changement vaut à partir de demain.</p>
+            <button className="btn-white">Enregistrer les mini-jeux</button>
+          </form>
         </details>
       )}
       {canManage && (

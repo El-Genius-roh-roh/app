@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFI } from "@/config/constants";
 import { addDays } from "../clock";
 import { rng } from "../rng";
-import { critereDe, formatDuJour, formatJouable, memePaire, numeroDuJour, paquetMemory, propositionVF, relierJuste, reserveRelier, resultatTexte, vfJuste } from "./formats";
+import { critereDe, formatDuJour, formatJouable, jeuxValides, memePaire, numeroDuJour, paquetMemory, propositionVF, relierJuste, reserveRelier, resultatTexte, vfJuste } from "./formats";
 
 describe("format du défi du jour", () => {
   it("le même toute la journée, un autre le lendemain, et tous y passent", () => {
@@ -107,5 +107,39 @@ describe("roulement décalé par matière (D50)", () => {
   it("avant la date de décalage, roulement commun (les jeux déjà joués ne changent pas)", () => {
     expect(formatDuJour("2026-11-28", "x")).toBe("memory");
     expect(formatDuJour("2026-11-28", "y")).toBe("memory");
+  });
+});
+
+describe("choix des mini-jeux (D63)", () => {
+  const jours = (r: { depuis: string; jeux: string[] }[], debut: string, n: number, m = "matiere-a") =>
+    Array.from({ length: n }, (_, i) => formatDuJour(addDays(debut, i), m, r));
+  it("sans choix : roulement par défaut inchangé", () => {
+    expect(jours([], "2026-12-01", 6)).toEqual(Array.from({ length: 6 }, (_, i) => formatDuJour(addDays("2026-12-01", i), "matiere-a")));
+  });
+  it("un seul jeu : tous les jours", () => {
+    expect(new Set(jours([{ depuis: "2026-12-01", jeux: ["qcm"] }], "2026-12-01", 10))).toEqual(new Set(["qcm"]));
+  });
+  it("QCM + Memory : alternance, jamais deux fois de suite, y compris au changement", () => {
+    for (let m = 0; m < 20; m++) {
+      const r = [{ depuis: "2026-12-05", jeux: ["memory", "qcm"] }];
+      const j = jours(r, "2026-12-01", 15, `matiere-${m}`);
+      expect(new Set(j.slice(4))).toEqual(new Set(["qcm", "memory"]));
+      j.slice(1).forEach((f, i) => expect(f).not.toBe(j[i]));
+    }
+  });
+  it("avant le changement, les jours gardent leur jeu", () => {
+    const r = [{ depuis: "2026-12-05", jeux: ["qcm"] }];
+    expect(jours(r, "2026-12-01", 4)).toEqual(jours([], "2026-12-01", 4));
+  });
+  it("plusieurs changements de suite", () => {
+    const r = [{ depuis: "2026-12-03", jeux: ["relier", "memory"] }, { depuis: "2026-12-08", jeux: ["qcm", "relier", "memory"] }, { depuis: "2026-12-12", jeux: ["qcm", "memory"] }];
+    for (let m = 0; m < 20; m++) {
+      const j = jours(r, "2026-12-01", 20, `matiere-${m}`);
+      j.slice(1).forEach((f, i) => expect(f).not.toBe(j[i]));
+      expect(j.slice(2, 7).every((f) => f !== "qcm")).toBe(true);
+    }
+  });
+  it("jeux inconnus ignorés", () => {
+    expect(jeuxValides(["memory", "truc", "qcm", "qcm"])).toEqual(["qcm", "memory"]);
   });
 });

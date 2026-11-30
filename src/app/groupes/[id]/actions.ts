@@ -7,12 +7,14 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { memberRole } from "@/lib/groups";
+import { jeuxValides } from "@/lib/quiz/formats";
+import { DEFI } from "@/config/constants";
 
 export async function creerMatiere(fd: FormData) {
   const user = await requireUser();
   const id = String(fd.get("group") ?? "");
-  // tout membre peut créer une matière (D43) : il en devient le gestionnaire
-  if (!(await memberRole(id, user.id))) redirect(`/groupes/${id}`);
+  // seul l'admin du groupe (son créateur) ajoute des matières (D62)
+  if ((await memberRole(id, user.id)) !== "admin") redirect(`/groupes/${id}`);
   const nom = String(fd.get("nom") ?? "").trim();
   const debut = String(fd.get("date_debut") ?? "");
   const jours = Math.max(1, Math.min(120, Number(fd.get("jours")) || 30));
@@ -22,7 +24,27 @@ export async function creerMatiere(fd: FormData) {
     "insert into subjects(group_id,nom,created_by,date_debut,jours_par_saison,nb_saisons) values ($1,$2,$3,$4,$5,$6) returning id",
     [id, nom, user.id, debut, jours, saisons]);
   await q("insert into subject_players(subject_id,user_id) select $1,user_id from group_members where group_id=$2", [s.id, id]);
+  // mini-jeux choisis (D63) : tous par défaut, sinon on garde le choix dès le premier jour
+  const jeux = jeuxValides(fd.getAll("jeux").map(String));
+  if (jeux.length > 0 && jeux.length < DEFI.FORMATS.length) await q("insert into subject_jeux(subject_id,depuis,jeux) values ($1,$2,$3)", [s.id, debut, jeux]);
   redirect(`/matieres/${s.id}`);
+}
+
+/** Exclure un membre (D62) : réservé à l'admin. Il quitte le groupe (classements compris) et ne peut plus revenir avec le
+ * code d'invitation, sauf si l'admin annule l'exclusion. Ses anciens résultats restent en base. */
+export async function exclure(fd: FormData) {
+  const user = await requireUser();
+  const id = String(fd.get("group") ?? "");
+  const membre = String(fd.get("membre") ?? "");
+  if ((await memberRole(id, user.id)) !== "admin" || !membre || membre === user.id) return;
+  if (fd.get("annuler")) {
+    await q("delete from group_bans where group_id=$1 and user_id=$2", [id, membre]);
+  } else {
+    if ((await memberRole(id, membre)) === "admin") return;
+    await q("insert into group_bans(group_id,user_id) values ($1,$2) on conflict do nothing", [id, membre]);
+    await q("delete from group_members where group_id=$1 and user_id=$2", [id, membre]);
+  }
+  revalidatePath(`/groupes/${id}`);
 }
 
 export async function renommerGroupe(fd: FormData) {

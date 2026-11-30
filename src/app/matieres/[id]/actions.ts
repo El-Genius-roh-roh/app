@@ -6,7 +6,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { getSubjectFor } from "@/lib/subjects";
+import { getSubjectFor, jeuxEnVigueur, roulementDe } from "@/lib/subjects";
+import { jeuxValides } from "@/lib/quiz/formats";
+import { DEFI } from "@/config/constants";
 import { processDocument, STORAGE } from "@/lib/ingest";
 import { rebuildSchedule } from "@/lib/schedule";
 import { freezePastDays, generateUpcoming } from "@/lib/quiz/service";
@@ -166,4 +168,25 @@ export async function supprimerMatiere(fd: FormData) {
     fs.rmSync(path.join(STORAGE, "pages", d.id), { recursive: true, force: true });
   }
   redirect(`/groupes/${s.group_id}`);
+}
+
+/**
+ * Changer les mini-jeux du roulement (D63), réservé à l'admin du groupe. Le changement vaut dès aujourd'hui si personne
+ * n'a encore commencé le jeu du jour, sinon dès demain (le jeu du jour reste le même pour tout le monde).
+ */
+export async function changerJeux(fd: FormData) {
+  const user = await requireUser();
+  const id = String(fd.get("subject") ?? "");
+  const c = await getSubjectFor(id, user.id);
+  if (c?.role !== "admin") return;
+  const choisis = jeuxValides(fd.getAll("jeux").map(String));
+  const jeux = choisis.length ? choisis : [...DEFI.FORMATS];
+  const today = await todayParis(id);
+  const [joue] = await q("select 1 from attempts a join game_days g on g.id=a.game_day_id where g.subject_id=$1 and g.date=$2::date limit 1", [id, today]);
+  const depuis = joue ? addDays(today, 1) : today;
+  const actuels = jeuxEnVigueur(await roulementDe(id), addDays(depuis, -1)).jeux;
+  await q("delete from subject_jeux where subject_id=$1 and depuis >= $2::date", [id, depuis]);
+  if (jeuxValides(actuels).join() !== jeux.join()) await q("insert into subject_jeux(subject_id,depuis,jeux) values ($1,$2,$3)", [id, depuis, jeux]);
+  revalidatePath(`/matieres/${id}`);
+  redirect(`/matieres/${id}?jeux=${joue ? "demain" : "aujourdhui"}`);
 }

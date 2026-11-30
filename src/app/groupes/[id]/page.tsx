@@ -3,10 +3,14 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { memberRole } from "@/lib/groups";
-import { creerMatiere, renommerGroupe, supprimerGroupe } from "./actions";
+import { creerMatiere, exclure, renommerGroupe, supprimerGroupe } from "./actions";
+import Discussion from "@/components/Discussion";
+import ChoixJeux from "@/components/ChoixJeux";
+import Avatar from "@/components/Avatar";
 import ConfirmButton from "@/components/ConfirmButton";
 import { getGroupRanking, getGroupResults, getGroupTrophees } from "@/lib/ranking";
 import { formatDuJour, resultatTexte } from "@/lib/quiz/formats";
+import { roulements } from "@/lib/subjects";
 import { ligueDe, vitrine } from "@/lib/trophees";
 import { todayParis } from "@/lib/clock";
 import { GainTrophees, GemmesCompteur, LigueBadge, LigueCard, TropheesCompteur, Vitrine } from "@/components/Trophees";
@@ -18,11 +22,12 @@ import Icon from "@/components/Icon";
 import CopyButton from "@/components/CopyButton";
 import Details from "@/components/Details";
 
-type Onglet = "defi" | "competitif";
+type Onglet = "defi" | "competitif" | "discussion";
 
 export default async function Groupe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const { id } = await params;
-  const onglet: Onglet = (await searchParams).onglet === "competitif" ? "competitif" : "defi";
+  const o = (await searchParams).onglet;
+  const onglet: Onglet = o === "competitif" || o === "discussion" ? o : "defi";
   const u = await requireUser();
   const role = await memberRole(id, u.id);
   if (!role) notFound();
@@ -32,7 +37,7 @@ export default async function Groupe({ params, searchParams }: { params: Promise
 
   return (
     <main className="page">
-      <AutoRefresh every={15000} />
+      {onglet !== "discussion" && <AutoRefresh every={15000} />}
       <Link href="/" className="back"><Icon name="arrowLeft" size={16} />Accueil</Link>
       <header className="entree flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -46,8 +51,8 @@ export default async function Groupe({ params, searchParams }: { params: Promise
       </header>
 
       {/* deux onglets : le défi quotidien (gemmes) et le compétitif (trophées de fin de saison, ligues, badges) */}
-      <nav className="grid max-w-md grid-cols-2 gap-1 rounded-[14px] bg-surface-2 p-1" aria-label="Onglets du groupe">
-        {([["defi", "Jeux du jour", "target"], ["competitif", "Compétitif", "trophy"]] as const).map(([k, titre, ic]) => (
+      <nav className="grid max-w-lg grid-cols-3 gap-1 rounded-[14px] bg-surface-2 p-1" aria-label="Onglets du groupe">
+        {([["defi", "Jeux du jour", "target"], ["competitif", "Compétitif", "trophy"], ["discussion", "Discussion", "message"]] as const).map(([k, titre, ic]) => (
           <Link key={k} href={`?onglet=${k}`} scroll={false} aria-current={onglet === k ? "page" : undefined}
             className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[11px] text-sm font-bold transition-colors ${onglet === k ? "bg-surface text-accent-fort shadow-[0_2px_0_var(--color-ligne)]" : "text-texte-2 hover:text-texte"}`}>
             <Icon name={ic} size={16} />{titre}
@@ -55,9 +60,15 @@ export default async function Groupe({ params, searchParams }: { params: Promise
         ))}
       </nav>
 
-      {onglet === "defi" ? <Defi groupId={id} userId={u.id} matieres={matieres} /> : <Competitif groupId={id} userId={u.id} />}
+      {onglet === "defi" ? <Defi groupId={id} userId={u.id} matieres={matieres} />
+        : onglet === "competitif" ? <Competitif groupId={id} userId={u.id} />
+        : <div className="max-w-2xl"><Discussion groupId={id} meId={u.id} admin={role === "admin"} /></div>}
 
-      {onglet === "defi" && (
+      {onglet === "defi" && role !== "admin" && matieres.length === 0 && (
+        <p className="muted text-sm">Seul l&apos;admin du groupe (son créateur) peut ajouter des matières.</p>
+      )}
+
+      {onglet === "defi" && role === "admin" && (
         <details className="card group/d">
           <summary className="flex min-h-11 items-center gap-2 font-medium text-texte">
             <Icon name="plus" size={18} className="text-accent" />Nouvelle matière
@@ -75,6 +86,7 @@ export default async function Groupe({ params, searchParams }: { params: Promise
               <label className="block space-y-1.5"><span className="text-sm font-medium text-texte-2">Saisons</span>
                 <input type="number" name="saisons" defaultValue={1} min={1} inputMode="numeric" className="input num" /></label>
             </div>
+            <ChoixJeux />
             <button className="btn-primary">Créer la matière</button>
           </form>
         </details>
@@ -87,6 +99,7 @@ export default async function Groupe({ params, searchParams }: { params: Promise
             <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/r:rotate-90" />
           </summary>
           <div className="mt-3 space-y-3">
+            <Membres groupId={id} meId={u.id} />
             <form action={renommerGroupe} className="flex gap-2">
               <input type="hidden" name="group" value={id} />
               <input name="nom" required defaultValue={g.nom} aria-label="Nom du groupe" className="input" />
@@ -109,6 +122,7 @@ export default async function Groupe({ params, searchParams }: { params: Promise
 async function Defi({ groupId, userId, matieres }: { groupId: string; userId: string; matieres: { id: string; nom: string }[] }) {
   const etats = await Promise.all(matieres.map(async (m) => ({ m, ...(await quizDisponibles(m.id, userId, await todayParis(m.id))) })));
   const general = await getGroupRanking(groupId);
+  const rlt = await roulements(matieres.map((m) => m.id));
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-[1fr_1.2fr] lg:items-start lg:gap-8 lg:space-y-0">
       <section className="space-y-3" aria-labelledby="t-mat">
@@ -124,7 +138,7 @@ async function Defi({ groupId, userId, matieres }: { groupId: string; userId: st
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{m.nom}</span>
                     <span className="block text-xs text-texte-3">
-                      {!jour ? "Pas de jeu aujourd'hui" : fait ? <>Fait · <span className="num">{resultatTexte(formatDuJour(jour.date, m.id), jour.erreurs ?? 0, CONFIG.QUESTIONS_PAR_JOUR)}</span></> : <>Jour <span className="num">{jour.jour}</span></>}
+                      {!jour ? "Pas de jeu aujourd'hui" : fait ? <>Fait · <span className="num">{resultatTexte(jour.format ?? formatDuJour(jour.date, m.id, rlt.get(m.id)), jour.erreurs ?? 0, CONFIG.QUESTIONS_PAR_JOUR)}</span></> : <>Jour <span className="num">{jour.jour}</span></>}
                       {rattrapages.length > 0 && <span className="font-semibold text-energie"> · {rattrapages.length} à rattraper</span>}
                     </span>
                   </span>
@@ -215,6 +229,55 @@ async function Competitif({ groupId, userId }: { groupId: string; userId: string
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ admin : membres du groupe, exclusion (D62) */
+
+async function Membres({ groupId, meId }: { groupId: string; meId: string }) {
+  const membres = await q<{ id: string; pseudo: string; avatar_v: number | null; role: string }>(
+    `select p.id, coalesce(p.pseudo,'?') as pseudo, p.avatar_v, m.role from group_members m join profiles p on p.id=m.user_id
+      where m.group_id=$1 order by m.role, p.pseudo`, [groupId]);
+  const exclus = await q<{ id: string; pseudo: string }>(
+    "select p.id, coalesce(p.pseudo,'?') as pseudo from group_bans b join profiles p on p.id=b.user_id where b.group_id=$1 order by p.pseudo", [groupId]);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-bold">Membres <span className="num text-texte-3">{membres.length}</span></p>
+      <ul className="divide-y divide-ligne">
+        {membres.map((m) => (
+          <li key={m.id} className="flex min-h-12 items-center gap-3 py-1.5">
+            <Avatar id={m.id} pseudo={m.pseudo} v={m.avatar_v} size={32} />
+            <span className="min-w-0 flex-1 truncate font-semibold">{m.pseudo}{m.id === meId && <span className="font-normal text-texte-3"> (toi)</span>}</span>
+            {m.role === "admin" ? <span className="chip"><Icon name="crown" size={13} />Admin</span> : (
+              <form action={exclure}>
+                <input type="hidden" name="group" value={groupId} />
+                <input type="hidden" name="membre" value={m.id} />
+                <ConfirmButton message={`Exclure ${m.pseudo} du groupe ? Il ne pourra plus revenir avec le code d'invitation.`}
+                  className="btn-white w-auto px-3 py-1.5 text-sm text-ko">Exclure</ConfirmButton>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+      {exclus.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-sm font-bold text-texte-2">Exclus</p>
+          <ul className="divide-y divide-ligne">
+            {exclus.map((m) => (
+              <li key={m.id} className="flex min-h-11 items-center gap-3 py-1 text-sm">
+                <span className="min-w-0 flex-1 truncate">{m.pseudo}</span>
+                <form action={exclure}>
+                  <input type="hidden" name="group" value={groupId} />
+                  <input type="hidden" name="membre" value={m.id} />
+                  <input type="hidden" name="annuler" value="1" />
+                  <button className="btn-white w-auto px-3 py-1 text-xs">Autoriser à revenir</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

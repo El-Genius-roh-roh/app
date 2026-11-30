@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { FORMATS, formatDuJour, resultatTexte } from "@/lib/quiz/formats";
+import { FORMATS, formatDuJour, resultatTexte, type Format } from "@/lib/quiz/formats";
+import { roulementDe } from "@/lib/subjects";
 import { q } from "@/lib/db";
 import { CONFIG } from "@/config/constants";
 import { facteurRetard } from "@/lib/scoring";
 import Icon from "@/components/Icon";
 
-type Jour = { id: string; jour: number; date: string; retard: number; statut: string | null; erreurs: number | null; rang: number | null };
+type Jour = { id: string; jour: number; date: string; retard: number; statut: string | null; erreurs: number | null; format: Format | null; rang: number | null };
 
 /** Quiz du jour d'une matière, et quiz manqués encore rattrapables (CONFIG.RATTRAPAGE_JOURS jours, D29). */
 export async function quizDisponibles(subjectId: string, userId: string, today: string): Promise<{ jour: Jour | null; rattrapages: Jour[] }> {
   const rows = await q<Jour>(
-    `select g.id, g.jour_dans_saison as jour, to_char(g.date,'YYYY-MM-DD') as date, ($3::date - g.date)::int as retard, a.statut, a.erreurs, r.rang
+    `select g.id, g.jour_dans_saison as jour, to_char(g.date,'YYYY-MM-DD') as date, ($3::date - g.date)::int as retard, a.statut, a.erreurs, a.format, r.rang
        from game_days g left join attempts a on a.game_day_id=g.id and a.user_id=$2
        left join daily_results r on r.game_day_id=g.id and r.user_id=$2
       where g.subject_id=$1 and g.date between $3::date - $4::int and $3::date order by g.date desc`,
@@ -60,8 +61,9 @@ export default async function QuizCard({ subjectId, userId, today }: { subjectId
     </div>
   );
   const fait = d.statut && d.statut !== "en_cours";
-  const f = FORMATS[formatDuJour(d.date, subjectId)];
-  const sous = formatDuJour(d.date, subjectId) === "memory" ? "retrouve les paires" : formatDuJour(d.date, subjectId) === "mort_subite" ? "jusqu'à la première erreur" : `${CONFIG.QUESTIONS_PAR_JOUR} questions`;
+  const fj = d.format ?? formatDuJour(d.date, subjectId, await roulementDe(subjectId));
+  const f = FORMATS[fj];
+  const sous = fj === "memory" ? "retrouve les paires" : fj === "mort_subite" ? "jusqu'à la première erreur" : `${CONFIG.QUESTIONS_PAR_JOUR} questions`;
   return (
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-3">
@@ -72,7 +74,7 @@ export default async function QuizCard({ subjectId, userId, today }: { subjectId
         </div>
         {fait && (
           <div className="shrink-0 text-right">
-            <p className="num text-3xl leading-none font-semibold">{resultatTexte(formatDuJour(d.date, subjectId), d.erreurs ?? 0, CONFIG.QUESTIONS_PAR_JOUR)}</p>
+            <p className="num text-3xl leading-none font-semibold">{resultatTexte(fj, d.erreurs ?? 0, CONFIG.QUESTIONS_PAR_JOUR)}</p>
             {d.rang && <p className="mt-2 inline-block rounded-full bg-or-vif px-2.5 py-0.5 font-num text-xs font-semibold text-sur-or">{d.rang === 1 ? "1er" : `${d.rang}e`} du jour</p>}
           </div>
         )}

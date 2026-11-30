@@ -6,10 +6,12 @@ import { exploitsDuJour } from "@/lib/trophees";
 import { Exploits, GainGemmes, GainTrophees, GemmesCompteur } from "@/components/Trophees";
 import { FORMATS, formatDuJour, resultatTexte } from "@/lib/quiz/formats";
 import { CONFIG } from "@/config/constants";
+import { roulementDe } from "@/lib/subjects";
 import Details from "@/components/Details";
 
 export default async function Classements({ subjectId, nom, groupId, userId, today, saisonParam }: { subjectId: string; nom: string; groupId: string; userId: string; today: string; saisonParam?: string }) {
   const seasons = await getSeasons(subjectId);
+  const roulement = await roulementDe(subjectId);
   if (seasons.length === 0) return null;
   const wanted = Number(saisonParam);
   const saison = seasons.some((s) => s.saison === wanted) ? wanted : defaultSeason(seasons, today);
@@ -36,9 +38,9 @@ export default async function Classements({ subjectId, nom, groupId, userId, tod
 
       {day && (
         <section className="space-y-3">
-          <h2 className="eyebrow">Classement du jour · {FORMATS[formatDuJour(day.date, subjectId)].titre} {day.date !== today && <span className="normal-case tracking-normal">(jour {day.jour})</span>}</h2>
+          <h2 className="eyebrow">Classement du jour · {FORMATS[formatDuJour(day.date, subjectId, roulement)].titre} {day.date !== today && <span className="normal-case tracking-normal">(jour {day.jour})</span>}</h2>
           <RankTable meId={userId} groupId={groupId} empty="Personne n'a encore joué."
-            lines={day.lines.map((l) => ({ userId: l.userId, pseudo: l.pseudo, rang: l.rang, detail: `${resultatTexte(formatDuJour(day.date, subjectId), l.erreurs, CONFIG.QUESTIONS_PAR_JOUR)} · ${fmtMs(l.dureeMs)}`,
+            lines={day.lines.map((l) => ({ userId: l.userId, pseudo: l.pseudo, rang: l.rang, detail: `${resultatTexte(formatDuJour(day.date, subjectId, roulement), l.erreurs, CONFIG.QUESTIONS_PAR_JOUR)} · ${fmtMs(l.dureeMs)}`,
               badge: <><Exploits {...exploitsDuJour(day.lines.map((x) => ({ ...x, dayId: day.dayId, date: day.date })), l.userId)} /><GainGemmes n={l.points} retard={l.retard} encouragement={l.encouragement} /></> }))} />
         </section>
       )}

@@ -129,6 +129,22 @@ export const NOTIF = {
 };
 
 // Amis (D56)
+// Discussion du groupe (D60)
+export const DISCUSSION = {
+  MAX_CARACTERES: 500,
+  MESSAGES_AFFICHES: 80, // derniers messages chargés
+  ACTUALISATION_MS: 4000, // nouvelle lecture des messages quand l'onglet est visible
+  MAX_PAR_MINUTE: 20, // anti-spam
+  REACTIONS: ["👏", "🔥", "😂", "😮", "💪"] as const,
+};
+
+// Mots de passe (D61)
+export const MOT_DE_PASSE = {
+  MIN: 6,
+  ESSAIS_MAX: 8, // essais ratés par adresse e-mail…
+  ESSAIS_FENETRE_MS: 15 * 60 * 1000, // …sur cette durée, avant blocage temporaire
+};
+
 export const AMIS = {
   RECHERCHE_MIN: 2, // caractères minimum pour chercher un pseudo
   RECHERCHE_MAX_RESULTATS: 8,

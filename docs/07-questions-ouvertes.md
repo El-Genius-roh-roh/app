@@ -57,4 +57,10 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q46 | Qu'est-ce qu'un record ? | La meilleure partie jamais faite dans la matière pour ce jeu (QCM, Relier, Memory…), selon le critère du classement du jour ; pas de record à la toute première partie |
 | Q47 | À quelle heure le rappel ? | 18 h (Paris), un seul par jour, seulement s'il reste des jeux du jour (`NOTIF.RAPPEL_HEURE`) |
 | Q48 | Le lien d'invitation d'ami demande-t-il une acceptation ? | Non : celui qui ouvre le lien devient ami directement (le lien a été envoyé exprès). La recherche par pseudo, elle, envoie une demande |
-
+| Q49 | Les comptes existants n'ont pas de mot de passe : que faire ? | Le premier mot de passe saisi à la connexion devient le leur (simple, rien à envoyer) ; un bandeau les invite à le choisir au plus vite. Risque : quelqu'un qui le fait avant eux prend le compte (l'organisateur peut réinitialiser) |
+| Q50 | Mot de passe oublié sans e-mail configuré ? | Pas de lien à l'écran (il ouvrirait n'importe quel compte) : l'organisateur efface le mot de passe en base, la personne en choisit un nouveau à sa prochaine connexion |
+| Q51 | Que devient un joueur exclu ? | Il quitte le groupe (plus dans les classements ni la discussion), ses anciens résultats restent en base ; il ne peut plus revenir avec le code, sauf si l'admin l'y autorise |
+| Q52 | Un changement de mini-jeux s'applique quand ? | Dès aujourd'hui si personne n'a encore commencé le jeu du jour, sinon dès demain (un même jour, tout le monde a le même jeu) |
+| Q53 | Peut-on décocher tous les mini-jeux ? | Non : rien de coché = les trois jeux |
+| Q54 | Faut-il une notification pour les messages de la discussion ? | Non pour l'instant (éviter l'avalanche) : les notifications restent rappel, exploits et demandes d'ami |
+| Q55 | Qui gère les matières créées avant D62 par un membre ? | Leur créateur reste gestionnaire (cours, questions) ; seuls les mini-jeux sont réservés à l'admin du groupe |

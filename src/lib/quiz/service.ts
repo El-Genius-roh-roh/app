@@ -9,6 +9,7 @@ import { hashString, shuffled, secureRand } from "../rng";
 import { classementCumule, classementDuJour, dernierQuart } from "../scoring";
 import { generateQuestions, validateTechnical, qkey, type GenQuestion, type SrcPage } from "./generate";
 import { verifyQuestion } from "./verify";
+import { roulementDe } from "../subjects";
 import { carteDe, critereDe, formatDuJour, formatJouable, memePaire, paquetMemory, propositionVF, relierJuste, reserveRelier, vfJuste, type Format } from "./formats";
 
 /* ------------------------------------------------------------------ génération */
@@ -349,7 +350,7 @@ export async function startAttempt(gameDayId: string, userId: string): Promise<S
     // jeu du jour (D46) : il dépend de la date du jour joué (un rattrapage garde le jeu de son jour)
     // un même jour, tous les joueurs ont le même jeu : celui du premier qui l'a commencé, s'il y en a un
     const [deja] = await q<{ format: Format }>("select format from attempts where game_day_id=$1 order by started_at limit 1", [gameDayId]);
-    const format = deja ? deja.format : formatJouable(formatDuJour(gd.date, gd.subject_id), qcm.length, pairesJour.length);
+    const format = deja ? deja.format : formatJouable(formatDuJour(gd.date, gd.subject_id, await roulementDe(gd.subject_id)), qcm.length, pairesJour.length);
     const choix: Record<string, number[]> = {};
     for (const id of ordre) {
       const t = types.get(id)!;

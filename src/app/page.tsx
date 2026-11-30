@@ -6,6 +6,7 @@ import { CONFIG, FLASHCARDS, MEMORY, RELIER } from "@/config/constants";
 import { facteurRetard } from "@/lib/scoring";
 import Icon from "@/components/Icon";
 import { FORMATS, formatDuJour, resultatTexte, type Format } from "@/lib/quiz/formats";
+import { roulements } from "@/lib/subjects";
 import { LigueCard } from "@/components/Trophees";
 import AutoRefresh from "@/components/AutoRefresh";
 import Details from "@/components/Details";
@@ -26,6 +27,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const o = (await searchParams).onglet;
   const onglet: Onglet = o === "ligue" || o === "solo" ? o : "jour";
   const u = await requireUser();
+  const [{ sans_mdp: sansMdp }] = await q<{ sans_mdp: boolean }>("select mot_de_passe is null as sans_mdp from profiles where id=$1", [u.id]);
   const groupes = await q<{ id: string; nom: string; membres: number; matieres: number }>(
     `select g.id, g.nom,
             (select count(*)::int from group_members x where x.group_id=g.id) as membres,
@@ -44,7 +46,8 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const restants = jours.filter((j) => !fait(j));
   const prochain = restants[0];
   const N = CONFIG.QUESTIONS_PAR_JOUR;
-  const fmtJ = (j: Jour) => j.format ?? formatDuJour(j.date, j.subject_id);
+  const rlt = await roulements(jours.map((j) => j.subject_id));
+  const fmtJ = (j: Jour) => j.format ?? formatDuJour(j.date, j.subject_id, rlt.get(j.subject_id));
   // quiz manqués encore rattrapables (gemmes réduites de 10 % par jour de retard)
   const rattrapages = await q<{ day_id: string; matiere: string; jour: number; retard: number; statut: string | null }>(
     `select gd.id as day_id, s.nom as matiere, gd.jour_dans_saison as jour, (${sqlToday("s.id")} - gd.date)::int as retard, a.statut
@@ -100,6 +103,13 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
 
       <div className="space-y-7 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-10 lg:space-y-0">
         <div className="space-y-7">
+          {sansMdp && (
+            <Link href="/profil#mdp" className="card flex items-center gap-3 border-energie/50">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-energie text-white"><Icon name="lock" size={20} /></span>
+              <span className="min-w-0 flex-1 text-sm"><b>Protège ton compte</b><br /><span className="text-texte-2">Choisis un mot de passe : sans lui, n&apos;importe qui peut se connecter avec ton e-mail.</span></span>
+              <Icon name="chevronRight" size={18} className="text-texte-3" />
+            </Link>
+          )}
           <Notifications compact />
           <section className="space-y-3" aria-labelledby="t-groupes">
             <div className="flex items-baseline justify-between gap-3">

@@ -63,7 +63,7 @@ function ancienFormat(date: string, subjectId: string): Format {
  * même jeu) ; le premier jour du nouveau roulement est un QCM ou un Relier, jamais le jeu de la veille.
  * Avant DEFI.ROULEMENT_DEPUIS : l'ancien roulement, pour les jours déjà joués.
  */
-export function formatDuJour(date: string, subjectId: string): Format {
+function roulementParDefaut(date: string, subjectId: string): Format {
   const n = numeroDuJour(date);
   if (date < DEFI.ROULEMENT_DEPUIS) return ancienFormat(date, subjectId);
   // premier jour : QCM ou Relier, jamais le jeu de la veille (ancien roulement)
@@ -73,6 +73,35 @@ export function formatDuJour(date: string, subjectId: string): Format {
   const r = DEFI.FORMATS;
   return r[mod(n - n0 + depart, r.length)];
 }
+
+/** Mini-jeux choisis pour une matière à partir d'une date de jeu (D63). */
+export type Roulement = { depuis: string; jeux: string[] }[];
+export type JeuChoisi = (typeof DEFI.FORMATS)[number];
+
+/** Liste propre de mini-jeux (connus, sans doublon, dans l'ordre du roulement) ; vide si aucun. */
+export const jeuxValides = (jeux: string[]): JeuChoisi[] => DEFI.FORMATS.filter((f) => jeux.includes(f));
+
+/**
+ * Jeu du jour d'une matière à une date de jeu.
+ * Sans choix de mini-jeux (`roulement` vide) : QCM → Relier → Memory (D54).
+ * Avec un choix (D63) : roulement sur les seuls jeux choisis, dans le même ordre. À chaque changement, le premier jour
+ * reprend au jeu qui suit celui de la veille : jamais deux jours de suite le même jeu (sauf s'il n'y en a qu'un).
+ */
+export function formatDuJour(date: string, subjectId: string, roulement: Roulement = []): Format {
+  const tries = [...roulement].sort((a, b) => a.depuis.localeCompare(b.depuis));
+  const i = tries.findLastIndex((r) => r.depuis <= date);
+  if (i < 0) return roulementParDefaut(date, subjectId);
+  const { depuis } = tries[i];
+  const jeux = jeuxValides(tries[i].jeux);
+  if (jeux.length === 0) return roulementParDefaut(date, subjectId);
+  if (jeux.length === 1) return jeux[0];
+  const veille = formatDuJour(addDaysIso(depuis, -1), subjectId, tries.slice(0, i));
+  const k = jeux.indexOf(veille as JeuChoisi);
+  const depart = k < 0 ? 0 : k + 1;
+  return jeux[mod(numeroDuJour(date) - numeroDuJour(depuis) + depart, jeux.length)];
+}
+
+const addDaysIso = (date: string, n: number) => new Date((numeroDuJour(date) + n) * 86_400_000).toISOString().slice(0, 10);
 
 /** Relier a besoin d'au moins deux QCM, le Memory de DEFI.MEMORY_MIN_PAIRES paires : sinon on retombe sur le QCM. */
 export const formatJouable = (f: Format, nbQcm: number, nbPaires = nbQcm): Format =>
