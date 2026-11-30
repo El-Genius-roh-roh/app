@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { memberRole } from "@/lib/groups";
-import { creerMatiere, exclure, renommerGroupe, supprimerGroupe } from "./actions";
+import { creerMatiere, exclure, quitterGroupe, renommerGroupe, supprimerGroupe } from "./actions";
 import Discussion from "@/components/Discussion";
 import ChoixJeux from "@/components/ChoixJeux";
 import Avatar from "@/components/Avatar";
@@ -24,9 +24,9 @@ import Details from "@/components/Details";
 
 type Onglet = "defi" | "competitif" | "discussion";
 
-export default async function Groupe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
+export default async function Groupe({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string; seul?: string }> }) {
   const { id } = await params;
-  const o = (await searchParams).onglet;
+  const { onglet: o, seul } = await searchParams;
   const onglet: Onglet = o === "competitif" || o === "discussion" ? o : "defi";
   const u = await requireUser();
   const role = await memberRole(id, u.id);
@@ -112,6 +112,16 @@ export default async function Groupe({ params, searchParams }: { params: Promise
             </form>
           </div>
         </details>
+      )}
+      {onglet === "defi" && (
+        <form action={quitterGroupe} className="space-y-2">
+          <input type="hidden" name="group" value={id} />
+          {seul && <p className="text-sm font-semibold text-ko" role="alert">Tu es seul dans le groupe : pour le quitter, supprime-le (« Gérer le groupe »).</p>}
+          <ConfirmButton message={role === "admin"
+            ? `Quitter « ${g.nom} » ? Tu n'en seras plus l'admin : le membre le plus ancien le deviendra. Tu pourras revenir avec le code d'invitation.`
+            : `Quitter « ${g.nom} » ? Tu sortiras des classements du groupe. Tu pourras revenir avec le code d'invitation.`}
+            className="btn-white text-texte-2"><Icon name="log" size={17} />Quitter le groupe</ConfirmButton>
+        </form>
       )}
     </main>
   );

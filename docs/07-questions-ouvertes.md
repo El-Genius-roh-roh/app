@@ -64,3 +64,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q53 | Peut-on décocher tous les mini-jeux ? | Non : rien de coché = les trois jeux |
 | Q54 | Faut-il une notification pour les messages de la discussion ? | Non pour l'instant (éviter l'avalanche) : les notifications restent rappel, exploits et demandes d'ami |
 | Q55 | Qui gère les matières créées avant D62 par un membre ? | Leur créateur reste gestionnaire (cours, questions) ; seuls les mini-jeux sont réservés à l'admin du groupe |
+| Q56 | Qui devient admin si l'admin quitte le groupe ? | Le membre le plus ancien (premier arrivé) ; s'il n'y a personne d'autre, il faut supprimer le groupe |

@@ -47,6 +47,25 @@ export async function exclure(fd: FormData) {
   revalidatePath(`/groupes/${id}`);
 }
 
+/**
+ * Quitter le groupe (D64) : on sort du groupe et de ses classements (anciens résultats gardés en base) et on peut revenir
+ * avec le code. Si l'admin part, le membre le plus ancien devient admin ; seul dans le groupe, l'admin doit le supprimer.
+ */
+export async function quitterGroupe(fd: FormData) {
+  const user = await requireUser();
+  const id = String(fd.get("group") ?? "");
+  const role = await memberRole(id, user.id);
+  if (!role) redirect("/");
+  if (role === "admin") {
+    const [suivant] = await q<{ user_id: string }>(
+      "select user_id from group_members where group_id=$1 and user_id<>$2 order by joined_at limit 1", [id, user.id]);
+    if (!suivant) redirect(`/groupes/${id}?seul=1`);
+    await q("update group_members set role='admin' where group_id=$1 and user_id=$2", [id, suivant.user_id]);
+  }
+  await q("delete from group_members where group_id=$1 and user_id=$2", [id, user.id]);
+  redirect("/");
+}
+
 export async function renommerGroupe(fd: FormData) {
   const user = await requireUser();
   const id = String(fd.get("group") ?? "");
