@@ -68,7 +68,7 @@ export async function genererAvecIA(subjectId: string, o: PromptOptions = {}): P
       let res = await unAppel(subjectId, p.prompt, o.timeoutS);
       // des questions de l'IA ont été écartées et complétées par le générateur simulé : un second essai, si personne
       // n'a joué (pas quand un joueur attend devant « Commencer » : o.timeoutS)
-      if (o.timeoutS === undefined && res.some((r) => r.report && r.report.simulees > 0)) {
+      if (o.timeoutS === undefined && res.some((r) => r.report && (r.report.simulees > 0 || (r.report.recyclees ?? 0) > CONFIG.LLM_QUESTIONS_EN_RESERVE))) {
         const p2 = await buildChatPrompt(subjectId, { dayId: p.ids[0], regenerer: true, limit: 1 });
         if (p2) {
           const res2 = await unAppel(subjectId, p2.prompt).catch(() => null);
@@ -152,7 +152,8 @@ export function preparerEnArrierePlan(subjectId: string): void {
   derniereTentative.set(subjectId, now);
   void unique(subjectId, async () => {
     const today = await todayParis(subjectId);
-    return genererAvecIA(subjectId, { limit: CONFIG.LLM_JOURS_A_L_AVANCE, jusquA: addDays(today, CONFIG.LLM_JOURS_A_L_AVANCE - 1) });
+    // jours à venir sans questions, et ceux (pas encore commencés) qui contiennent des questions simulées à refaire
+    return genererAvecIA(subjectId, { limit: CONFIG.LLM_JOURS_A_L_AVANCE, jusquA: addDays(today, CONFIG.LLM_JOURS_A_L_AVANCE - 1), aCorriger: true });
   }).catch((e) => console.error("IA arrière-plan", subjectId, (e as Error).message));
 }
 

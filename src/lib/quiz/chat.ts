@@ -27,6 +27,8 @@ export type PromptOptions = {
   dayId?: string;
   /** Ne pas dépasser cette date (AAAA-MM-JJ). */
   jusquA?: string;
+  /** Refaire aussi les jours pas encore commencés qui contiennent des questions simulées (non vérifiées). */
+  aCorriger?: boolean;
   /** Jours à ignorer (déjà traités). */
   exclure?: string[];
   /** Génération par l'IA : délai maximal de chaque appel (secondes). Par défaut CONFIG.LLM_TIMEOUT_S. */
@@ -39,9 +41,10 @@ async function pendingDays(subjectId: string, o: PromptOptions = {}) {
     `select id, subject_id, saison, jour_dans_saison, statut_generation, to_char(date,'YYYY-MM-DD') as date
        from game_days g where subject_id=$1 and date >= $2::date - $8::int -- jours passés encore rattrapables (D29)
         and ($4::uuid is null or id=$4::uuid) and ($6::date is null or date <= $6::date) and not (id = any($7::uuid[]))
-        and (statut_generation<>'ok' or ($5 and not exists (select 1 from attempts a where a.game_day_id=g.id)))
+        and (statut_generation<>'ok' or (($5 or ($9 and exists (select 1 from questions x where x.game_day_id=g.id and not x.verifiee and not x.manuelle)))
+             and not exists (select 1 from attempts a where a.game_day_id=g.id)))
       order by date limit $3`,
-    [subjectId, await todayParis(subjectId), o.limit ?? CONFIG.CHAT_JOURS_PAR_LOT, o.dayId ?? null, !!o.regenerer, o.jusquA ?? null, o.exclure ?? [], CONFIG.RATTRAPAGE_JOURS]);
+    [subjectId, await todayParis(subjectId), o.limit ?? CONFIG.CHAT_JOURS_PAR_LOT, o.dayId ?? null, !!o.regenerer, o.jusquA ?? null, o.exclure ?? [], CONFIG.RATTRAPAGE_JOURS, !!o.aCorriger]);
 }
 
 export async function buildChatPrompt(subjectId: string, o: PromptOptions = {}): Promise<{ prompt: string; dates: string[]; ids: string[] } | null> {
@@ -70,8 +73,8 @@ export async function buildChatPrompt(subjectId: string, o: PromptOptions = {}):
     for (const p of [...neuves, ...revision]) slides.set(ref(p), p);
     blocks.push([
       `### Jour du ${d.date}`,
-      ctx.nNew ? `- ${ctx.nNew} questions "new" sur les slides : ${neuves.map(ref).join(", ")}` : "",
-      ctx.nRev ? `- ${ctx.nRev} questions "revision" sur les slides : ${revision.map(ref).join(", ")}` : "",
+      ctx.nNew ? `- ${ctx.nNew + Math.ceil(CONFIG.LLM_QUESTIONS_EN_RESERVE / 2)} questions "new" sur les slides : ${neuves.map(ref).join(", ")}` : "",
+      ctx.nRev ? `- ${ctx.nRev + Math.floor(CONFIG.LLM_QUESTIONS_EN_RESERVE / 2)} questions "revision" sur les slides : ${revision.map(ref).join(", ")}` : "",
     ].filter(Boolean).join("\n"));
   }
 
@@ -81,7 +84,7 @@ export async function buildChatPrompt(subjectId: string, o: PromptOptions = {}):
 ## D'abord, comprends la matière
 Avant d'écrire, lis le plan de la matière et les slides pour comprendre le SUJET GLOBAL : de quoi parle « ${s.nom} », quelles sont ses notions centrales, et ce que chaque slide apporte à ce sujet. Résume-le en une phrase dans le champ "sujet" de ta réponse.
 ${planTxt ? `\nPlan de la matière (tous les cours) :\n${planTxt}\n` : ""}
-## Quiz à produire (${CONFIG.QUESTIONS_PAR_JOUR} questions par jour)
+## Quiz à produire (${CONFIG.QUESTIONS_PAR_JOUR + CONFIG.LLM_QUESTIONS_EN_RESERVE} questions par jour : ${CONFIG.QUESTIONS_PAR_JOUR} retenues, le reste en réserve)
 ${blocks.join("\n\n")}
 
 ## Règles
@@ -98,6 +101,7 @@ ${blocks.join("\n\n")}
 - Privilégie la compréhension et l'application plutôt que le par-cœur mot pour mot.
 - Écris TOUTES les formules, variables et symboles mathématiques en LaTeX entre dollars : $\\hat{\\beta} = (X^\\top X)^{-1} X^\\top y$, $\\alpha = 5\\,\\%$, $n \\geq 30$. Cela vaut pour l'énoncé, les choix et l'explication. Dans le JSON, double chaque antislash (\\\\frac, \\\\beta…).
 - Chaque choix fait au plus une phrase courte (moins de 150 caractères), écrite en entier.
+- Un vrai/faux est UNE affirmation complète et autonome (sujet, verbe, complément), qui se suffit à elle-même : jamais un titre, un morceau de phrase, une référence ni une question. Elle est nettement vraie ou nettement fausse.
 - Un QCM a TOUJOURS exactement 4 choix, tous différents. Si tu ne trouves pas 4 choix crédibles, fais plutôt un vrai/faux.
 - Distracteurs plausibles, de longueur comparable à la bonne réponse. Pas de « toutes les réponses ».
 - Explication courte (1 à 2 phrases) qui justifie la bonne réponse.

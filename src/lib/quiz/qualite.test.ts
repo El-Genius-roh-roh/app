@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { factsOf, horsMatiere, type SrcPage } from "./generate";
+import { factsOf, horsMatiere, phraseComplete, type SrcPage } from "./generate";
 import { extractJson, fixLatexEscapes } from "./chat";
 import { texParts } from "../tex";
 import { mockAnalyzePages } from "../ai/mock";
@@ -62,5 +62,29 @@ describe("affichage LaTeX", () => {
   });
   it("un texte sans formule reste tel quel", () => {
     expect(texParts("Vrai ou faux : la moyenne est robuste")).toEqual([{ math: false, text: "Vrai ou faux : la moyenne est robuste" }]);
+  });
+});
+
+describe("questions simulées : uniquement des phrases complètes", () => {
+  it("écarte les morceaux de phrase, titres numérotés et références vus en vrai", () => {
+    for (const f of [
+      "focus on (denoted by x , i = 1 , . . . , n ), should be",
+      "La saisonnalité n'est pas toujours exactement répétée d'une année sur l'autre. On autorise une",
+      "6. Questions de cours : réponses modèles",
+      " γ est paire : écrire | h | , et donner γ (0) à part.",
+      "Agresti, A. Foundations of Linear and Generalized Linear Models, Wiley.",
+      "Références spécifiques au chapitre 4 (Modèles linéaires généralisés)",
+      "Conserver les tendances : les propriétés et leurs preuves :",
+      "La variance est définie par $E[(X - \\mu)^2",
+      "La moyenne mobile est appliquée sur la série et",
+    ]) expect(phraseComplete(f), f).toBe(false);
+  });
+  it("garde les vraies affirmations du cours", () => {
+    for (const f of [
+      "Le coefficient de corrélation est toujours compris entre -1 et 1.",
+      "Une moyenne mobile symétrique conserve les droites",
+      "$R^2$ mesure la part de variance expliquée par le modèle.",
+      "L'estimateur des moindres carrés est sans biais sous les hypothèses du modèle linéaire",
+    ]) expect(phraseComplete(f), f).toBe(true);
   });
 });

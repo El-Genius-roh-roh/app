@@ -5,7 +5,7 @@ import { paires } from "../memory";
 import { pool, q } from "../db";
 import { sqlToday, todayParis } from "../clock";
 import { memberRole } from "../groups";
-import { hashString, shuffled, secureRand } from "../rng";
+import { hashString, rng, shuffled, secureRand } from "../rng";
 import { classementCumule, classementDuJour, dernierQuart } from "../scoring";
 import { generateQuestions, validateTechnical, qkey, type GenQuestion, type SrcPage } from "./generate";
 import { verifyQuestion } from "./verify";
@@ -22,7 +22,7 @@ async function logAi(subjectId: string, etape: string, ms: number, statut: strin
   await q("insert into ai_calls(subject_id,etape,modele,duree_ms,statut) values ($1,$2,'mock',$3,$4)", [subjectId, etape, ms, statut]);
 }
 
-export type GenReport = { chat: number; simulees: number; manuelles: number; rejets: string[] };
+export type GenReport = { chat: number; recyclees?: number; simulees: number; manuelles: number; rejets: string[] };
 
 type Cq = <T = any>(text: string, params?: unknown[]) => Promise<T[]>;
 type DayInfo = { id: string; subject_id: string; saison: number; jour_dans_saison: number; statut_generation: string };
@@ -96,6 +96,7 @@ export async function ensureQuestions(gameDayId: string, preset?: GenQuestion[])
     // 1) questions du chat : validation technique, puis répartition nouvelles / révision
     const rejets: string[] = [];
     const ok: GenQuestion[] = [];
+    const recyclees = new Set<GenQuestion>();
     for (const p of preset ?? []) {
       const err = validateTechnical(p, used);
       if (err) { rejets.push(`« ${p.enonce.slice(0, 60)} » : ${err}`); continue; }
@@ -107,6 +108,27 @@ export async function ensureQuestions(gameDayId: string, preset?: GenQuestion[])
     const extra = ok.filter((x) => !chatNew.includes(x) && !chatRev.includes(x));
     while (chatNew.length + chatRev.length < besoin && extra.length) chatRev.push(extra.shift()!);
     const fromChat = new Set([...chatNew, ...chatRev]);
+
+    // 1 bis) places encore libres : d'abord des questions DÉJÀ VÉRIFIÉES des jours précédents de la matière (révision),
+    // plutôt que le générateur simulé, qui découpe le texte du cours et donne des questions approximatives.
+    const manque = besoin - chatNew.length - chatRev.length;
+    if (manque > 0) {
+      const dejaPris = new Set([...ok.map(qkey), ...fixes.map(qkey)]);
+      const anciennes = await cq<{ type: "qcm" | "vrai_faux"; enonce: string; choix: string[]; correct_index: number; explication: string | null; source_pages: GenQuestion["source"] | null; notion: string | null }>(
+        `select distinct on (q.enonce) q.type, q.enonce, q.choix, q.correct_index, q.explication, q.source_pages, q.notion
+           from questions q join game_days g on g.id=q.game_day_id
+          where q.subject_id=$1 and q.verifiee and q.game_day_id<>$2 and g.date < (select date from game_days where id=$2)
+          order by q.enonce, g.date desc`, [gd.subject_id, gameDayId]);
+      const melangees = shuffled(anciennes.filter((x) => x.source_pages && !dejaPris.has(qkey(x))), rng(hashString(gameDayId) + 17));
+      for (const x of melangees.slice(0, manque)) {
+        const r: GenQuestion = { type: x.type, kind: "revision", enonce: x.enonce, choix: x.choix, correct_index: x.correct_index,
+          explication: x.explication ?? "", source: x.source_pages!, notion: x.notion ?? "" };
+        chatRev.push(r);
+        fromChat.add(r);
+        recyclees.add(r);
+        used.add(qkey(r));
+      }
+    }
 
     // 2) complément par le générateur simulé
     const seed = hashString(gameDayId);
@@ -152,9 +174,10 @@ export async function ensureQuestions(gameDayId: string, preset?: GenQuestion[])
     }
     await client.query("update game_days set statut_generation='ok' where id=$1", [gameDayId]);
     await client.query("commit");
-    const nChat = all.filter((x) => fromChat.has(x)).length;
+    const nChat = all.filter((x) => fromChat.has(x) && !recyclees.has(x)).length;
+    const nRecyclees = all.filter((x) => recyclees.has(x)).length;
     await logAi(gd.subject_id, nChat ? "generation_chat" : "generation", Date.now() - t0, "ok");
-    return { chat: nChat, simulees: all.length - nChat, manuelles: fixes.length, rejets };
+    return { chat: nChat, recyclees: nRecyclees, simulees: all.length - nChat - nRecyclees, manuelles: fixes.length, rejets };
   } catch (e) {
     try { await client.query("rollback"); } catch { /* déjà commité */ }
     throw e;

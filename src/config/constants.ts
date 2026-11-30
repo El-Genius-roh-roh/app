@@ -32,6 +32,7 @@ export const CONFIG = {
   LLM_MAX_TOKENS: 12000,
   LLM_VERIF_REFLEXION: true, // vérification des réponses avec « réflexion » (plus lente, nettement plus fiable)
   LLM_JOURS_PAR_APPEL: 1, // un quiz par appel : réponse rapide (~15 s) et moins d'erreurs
+  LLM_QUESTIONS_EN_RESERVE: 3, // questions demandées en plus à l'IA : il en reste assez quand le correcteur en rejette
   LLM_JOURS_A_L_AVANCE: 3, // quiz préparés en arrière-plan : aujourd'hui + 2 jours
 } as const;
 

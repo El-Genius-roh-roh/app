@@ -36,7 +36,7 @@ export default function IaPanel({ subjectId, etat, secondes }: { subjectId: stri
               <div>
                 <p className="font-semibold">Quiz du {r.date}</p>
                 {r.erreur ? <p className="text-texte-2">{r.erreur}</p> : (
-                  <p className="text-texte-2">{r.report!.chat} question(s) de l&apos;IA{r.report!.simulees ? ` + ${r.report!.simulees} simulée(s) pour compléter` : ""}
+                  <p className="text-texte-2">{r.report!.chat} question(s) de l&apos;IA{r.report!.recyclees ? ` + ${r.report!.recyclees} reprise(s) des jours précédents` : ""}{r.report!.simulees ? ` + ${r.report!.simulees} simulée(s) pour compléter` : ""}
                     {r.report!.rejets.length ? ` · ${r.report!.rejets.length} écartée(s)` : ""}</p>
                 )}
               </div>

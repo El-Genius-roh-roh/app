@@ -32,6 +32,29 @@ const DONNEES_CHIFFREES = (f: string) => (f.match(/\d+(?:[.,]\d+)?/g) ?? []).len
 
 export const horsMatiere = (s: string) => HORS_MATIERE.test(s);
 
+/** Mots qui ne terminent jamais une phrase : une ligne qui finit ainsi a été coupée (retour à la ligne du PDF). */
+const MOT_DE_LIAISON = /(?<!\p{L})(de|des|du|la|le|les|l'|d'|un|une|et|ou|à|au|aux|en|par|pour|sur|dans|avec|sans|que|qui|dont|où|est|sont|son|sa|ses|ce|cette|ces|on|il|elle|ne|si|car|mais|donc|soit|comme|the|a|an|of|to|and|or|in|on|for|with|by|be|is|are|we|should|that|which)$/iu;
+/** Références bibliographiques : éditeur, collection, édition, année entre parenthèses… */
+const BIBLIO = /(?<!\p{L})(wiley|springer|dunod|economica|pearson|elsevier|cambridge university|oxford university|press|éd\.|ed\.|edition|édition|isbn|r[ée]f[ée]rences?|chapitre \d|chapter \d|pp?\. ?\d)(?!\p{L})|\(\d{4}\)/iu;
+const paires = (f: string, a: string, b: string) => f.split(a).length - 1 === f.split(b).length - 1;
+
+/**
+ * Le fait est-il une vraie phrase, utilisable telle quelle comme réponse ou affirmation ? Écarte les morceaux de
+ * phrase (ligne coupée par le PDF : commence par une minuscule ou finit par « de », « une », « should be »…), les
+ * titres numérotés (« 6. Questions de cours »), les références bibliographiques, et les formules mal fermées.
+ */
+export function phraseComplete(f: string): boolean {
+  const t = f.trim();
+  if (t.split(/\s+/).length < 4) return false;
+  if (/^[a-zà-ÿα-ω]/.test(t)) return false; // suite d'une phrase commencée à la ligne d'avant
+  if (/^\d+(\.\d+)*[.)]?\s/.test(t)) return false; // titre numéroté
+  if (/[,:;(\-–—/«]$/.test(t) || MOT_DE_LIAISON.test(t.replace(/[.\s]+$/, ""))) return false;
+  if (/(\.\s*){2,}$|…$|\[\s*…?\s*\]$/.test(t)) return false; // points de suspension : texte tronqué
+  if (BIBLIO.test(t)) return false;
+  if (!paires(t, "(", ")") || !paires(t, "[", "]") || !paires(t, "«", "»") || (t.split("$").length - 1) % 2 !== 0) return false;
+  return true;
+}
+
 /** Clé d'unicité d'une question : énoncé + bonne réponse (deux QCM sur la même notion mais avec une autre bonne réponse sont distincts). */
 export const qkey = (q: { enonce: string; choix: string[]; correct_index: number }) => `${q.enonce}||${q.choix[q.correct_index]}`;
 
@@ -43,7 +66,7 @@ export function factsOf(p: SrcPage): string[] {
   const facts = bullets.length ? bullets : lines.slice(1).filter((l) => l.length >= 30);
   return facts
     .map((f) => f.replace(/\s+/g, " ").trim())
-    .filter((f) => f.length >= 8 && f.length <= MAX_FACT && !horsMatiere(f) && !DONNEES_CHIFFREES(f));
+    .filter((f) => f.length >= 20 && f.length <= MAX_FACT && !horsMatiere(f) && !DONNEES_CHIFFREES(f) && phraseComplete(f));
 }
 
 export type GenOptions = {

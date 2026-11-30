@@ -49,7 +49,7 @@ export default function ChatPanel({ subjectId, prompt, dates }: { subjectId: str
               <li key={r.date} className={`rounded-[14px] border-2 p-3 text-sm ${r.erreur ? "border-ko/30 bg-ko-doux" : "border-ok/30 bg-ok-doux"}`}>
                 <p className={`flex items-center gap-1.5 font-bold ${r.erreur ? "text-ko" : "text-ok"}`}><Icon name={r.erreur ? "x" : "check"} size={16} />Quiz du {r.date}</p>
                 {r.erreur ? <p className="mt-1">{r.erreur}</p> : (
-                  <p className="mt-1 text-texte-2">{r.report!.chat} question(s) du chat{r.report!.manuelles ? ` + ${r.report!.manuelles} manuelle(s) conservée(s)` : ""}{r.report!.simulees ? ` + ${r.report!.simulees} simulée(s) pour compléter` : ""}</p>
+                  <p className="mt-1 text-texte-2">{r.report!.chat} question(s) du chat{r.report!.manuelles ? ` + ${r.report!.manuelles} manuelle(s) conservée(s)` : ""}{r.report!.recyclees ? ` + ${r.report!.recyclees} reprise(s) des jours précédents` : ""}{r.report!.simulees ? ` + ${r.report!.simulees} simulée(s) pour compléter` : ""}</p>
                 )}
                 {r.report?.rejets.length ? (
                   <details className="mt-1"><summary className="min-h-9 cursor-pointer text-xs font-semibold text-texte-2">{r.report.rejets.length} rejetée(s)</summary>
