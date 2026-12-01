@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFI } from "@/config/constants";
 import { addDays } from "../clock";
 import { rng } from "../rng";
-import { critereDe, formatDuJour, formatJouable, jeuxValides, memePaire, numeroDuJour, paquetMemory, propositionVF, relierJuste, reserveRelier, resultatTexte, vfJuste } from "./formats";
+import { critereDe, formatDuJour, note, formatJouable, jeuxValides, memePaire, numeroDuJour, paquetMemory, propositionVF, relierJuste, reserveRelier, resultatTexte, vfJuste } from "./formats";
 
 describe("format du défi du jour", () => {
   it("le même toute la journée, un autre le lendemain, et tous y passent", () => {
@@ -155,5 +155,17 @@ describe("Mort subite au choix (D63)", () => {
   it("pas dans le roulement par défaut", () => {
     const j = Array.from({ length: 9 }, (_, i) => formatDuJour(addDays("2026-12-01", i), "matiere-a"));
     expect(j).not.toContain("mort_subite");
+  });
+});
+
+describe("note sur 10 (D66)", () => {
+  it("bonnes réponses ramenées sur 10, Memory exclu, jamais négative", () => {
+    expect(note("qcm", 2, 10, 10)).toBe(8);
+    expect(note("relier", 9, 10, 10)).toBe(1);
+    expect(note("mort_subite", 4, 10, 10)).toBe(6);
+    expect(note("qcm", 1, 8, 10)).toBeCloseTo(8.75);
+    expect(note("memory", 48, 8, 10)).toBeNull();
+    expect(note("qcm", 15, 10, 10)).toBe(0);
+    expect(note("qcm", 0, 0, 10)).toBeNull();
   });
 });

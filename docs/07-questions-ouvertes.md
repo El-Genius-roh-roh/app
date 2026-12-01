@@ -67,3 +67,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q56 | Qui devient admin si l'admin quitte le groupe ? | Le membre le plus ancien (premier arrivé) ; s'il n'y a personne d'autre, il faut supprimer le groupe |
 | Q57 | Reprendre une question d'un jour précédent, n'est-ce pas un doublon ? | Accepté : c'est une question de révision déjà vérifiée, bien meilleure qu'une question simulée approximative ; jamais deux fois la même dans un même jour |
 | Q58 | Peut-on corriger un quiz déjà commencé ? | Non : un jour commencé garde ses questions (classement équitable) ; seuls les jours pas encore commencés sont refaits |
+| Q59 | Comment noter le Memory dans la moyenne ? | Il n'est pas compté (demande explicite) ; Mort subite compte sa série sur 10 |

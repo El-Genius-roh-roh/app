@@ -31,6 +31,8 @@ export default async function RankTable({ lines, meId, groupId, empty, podium = 
   const top3 = podium && tries.length >= 2 ? tries.slice(0, 3) : [];
   const ordre = [1, 0, 2].filter((i) => top3[i]);
   const reste = top3.length > 0 ? tries.slice(3) : tries;
+  // l'ordre de ce classement suit le joueur, pour que « Joueur suivant » reste dans ce classement (D66)
+  const fiche = (uid: string) => `/groupes/${groupId}/joueurs/${uid}?ordre=${tries.map((l) => l.userId).join(",")}`;
 
   return (
     <div className="space-y-3">
@@ -41,7 +43,7 @@ export default async function RankTable({ lines, meId, groupId, empty, podium = 
               const l = top3[i];
               const moi = l.userId === meId;
               return (
-                <Link key={l.userId} href={`/groupes/${groupId}/joueurs/${l.userId}`}
+                <Link key={l.userId} href={fiche(l.userId)}
                   aria-current={moi ? "true" : undefined}
                   className="podium-3d-step group focus-visible:outline-accent">
                   <div className={`rounded-full p-0.5 transition-transform group-hover:-translate-y-0.5 ${moi ? "ring-2 ring-accent" : ""}`}>
@@ -67,7 +69,7 @@ export default async function RankTable({ lines, meId, groupId, empty, podium = 
             const moi = l.userId === meId;
             return (
               <li key={l.userId}>
-                <Link href={`/groupes/${groupId}/joueurs/${l.userId}`} aria-current={moi ? "true" : undefined}
+                <Link href={fiche(l.userId)} aria-current={moi ? "true" : undefined}
                   className={`ligne group transition-colors hover:bg-surface-2 ${moi ? "bg-accent/8 shadow-[inset_3px_0_0_var(--color-accent)]" : ""}`}>
                   <RankBadge rang={l.rang} />
                   <Avatar id={l.userId} pseudo={l.pseudo} v={avatars.get(l.userId)} size={34} />

@@ -32,6 +32,15 @@ export function resultatTexte(f: Format, erreurs: number, total: number): string
   return `${total - erreurs}/${total}`;
 }
 
+/**
+ * Note d'une partie ramenée sur `sur` (D66), pour la « note moyenne » : bonnes réponses / questions, jamais
+ * négative. Le Memory n'a pas de note (il compte les coups ratés, sans limite) : null, il est exclu de la moyenne.
+ */
+export function note(f: Format, erreurs: number, total: number, sur: number): number | null {
+  if (f === "memory" || total <= 0) return null;
+  return (Math.min(Math.max(total - erreurs, 0), total) / total) * sur;
+}
+
 /** Numéro du jour (jours depuis le 1er janvier 1970) d'une date « AAAA-MM-JJ ». */
 export function numeroDuJour(date: string): number {
   const [a, m, j] = date.split("-").map(Number);
