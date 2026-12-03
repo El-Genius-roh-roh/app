@@ -15,6 +15,7 @@ import { todayParis } from "@/lib/clock";
 import AutoRefresh from "@/components/AutoRefresh";
 import QuizCard from "./QuizCard";
 import Classements from "./Classements";
+import { url } from "@/lib/url";
 import Icon from "@/components/Icon";
 
 type Doc = { id: string; nom: string; categorie: "cours" | "annale"; ordre: number; statut: "traitement" | "pret" | "erreur"; erreur: string | null };
@@ -55,7 +56,7 @@ export default async function Matiere({ params, searchParams }: { params: Promis
             {list.map((d) => (
               <li key={d.id} className="flex min-h-12 items-center gap-2.5 text-sm">
                 <Statut s={d.statut} erreur={d.erreur} />
-                <Link href={`/cours/${d.id}?page=1`} className="min-w-0 flex-1 truncate hover:text-accent">{d.nom}</Link>
+                <a href={url(`/api/documents/${d.id}/file`)} target="_blank" className="min-w-0 flex-1 truncate hover:text-accent">{d.nom}</a>
                 {canManage && categorie === "cours" && d.ordre > 1 && (
                   <form action={monter}><input type="hidden" name="subject" value={id} /><input type="hidden" name="doc" value={d.id} />
                     <button title="Monter dans l'ordre du programme" aria-label={`Monter ${d.nom}`} className="flex h-11 w-11 items-center justify-center rounded-lg text-texte-3 hover:bg-surface-2 hover:text-texte"><Icon name="arrowUp" size={17} /></button></form>

@@ -29,8 +29,8 @@ export default function Correction({ items }: { items: CorrectionItem[] }) {
                 {it.explication && <p className="text-sm text-texte-2"><Tex>{it.explication}</Tex></p>}
                 {it.source?.document_id && (
                   <a className="lien inline-flex min-h-9 items-center gap-1 text-sm" target="_blank"
-                    href={url(`/cours/${it.source.document_id}?pages=${it.source.pages.join(",")}`)}>
-                    Voir dans le cours (page{it.source.pages.length > 1 ? "s" : ""} {it.source.pages.join(", ")})<Icon name="arrowRight" size={14} />
+                    href={url(`/api/documents/${it.source.document_id}/file#page=${it.source.pages[0]}`)}>
+                    Voir la slide {it.source.pages.join(", ")}<Icon name="arrowRight" size={14} />
                   </a>
                 )}
               </div>
