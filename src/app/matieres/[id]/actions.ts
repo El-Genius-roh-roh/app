@@ -36,8 +36,12 @@ export async function importer(fd: FormData) {
   const categorie = fd.get("categorie") === "annale" ? "annale" : "cours";
   const files = fd.getAll("fichier").filter((f): f is File => f instanceof File && f.size > 0);
   fs.mkdirSync(path.join(STORAGE, "documents"), { recursive: true });
+  const ignores: string[] = [];
   for (const f of files) {
     if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") continue;
+    // même PDF déjà importé dans cette rubrique (même nom) : ignoré, pour éviter les doublons des doubles clics (D68)
+    const [deja] = await q("select 1 from documents where subject_id=$1 and categorie=$2 and nom=$3", [id, categorie, f.name]);
+    if (deja) { ignores.push(f.name); continue; }
     const docId = randomUUID();
     const file = path.join(STORAGE, "documents", `${docId}.pdf`);
     fs.writeFileSync(file, Buffer.from(await f.arrayBuffer()));
@@ -46,6 +50,7 @@ export async function importer(fd: FormData) {
     void processDocument(docId); // tâche de fond : le statut est visible dans l'interface
   }
   revalidatePath(`/matieres/${id}`);
+  if (ignores.length) redirect(`/matieres/${id}?deja=${encodeURIComponent(ignores.join(", "))}`);
 }
 
 export async function supprimer(fd: FormData) {

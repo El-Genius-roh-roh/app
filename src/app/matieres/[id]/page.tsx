@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BoutonEnvoi from "@/components/BoutonEnvoi";
 import { etatGenerationIA, llmConfigured, preparerEnArrierePlan } from "@/lib/quiz/ai";
 import IaPanel from "./IaPanel";
 import { notFound } from "next/navigation";
@@ -25,9 +26,9 @@ function Statut({ s, erreur }: { s: Doc["statut"]; erreur: string | null }) {
   return <Icon name="check" size={17} className="text-ok" label="Prêt" />;
 }
 
-export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string; jeux?: string }> }) {
+export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string; jeux?: string; deja?: string }> }) {
   const { id } = await params;
-  const { saison: saisonParam, jeux: jeuxMsg } = await searchParams;
+  const { saison: saisonParam, jeux: jeuxMsg, deja } = await searchParams;
   const u = await requireUser();
   const ctx = await getSubjectFor(id, u.id);
   if (!ctx) notFound();
@@ -49,6 +50,7 @@ export default async function Matiere({ params, searchParams }: { params: Promis
       <section className="card space-y-3">
         <h2 className="h2 flex items-center gap-2"><Icon name={categorie === "cours" ? "book" : "file"} className="text-texte-3" />{titre}</h2>
         {list.length === 0 && <p className="muted">Aucun PDF.</p>}
+        {deja && list.some((d) => deja.split(", ").includes(d.nom)) && <p className="text-sm font-semibold text-texte-2" role="status">Déjà importé, ignoré : {deja}. Pour le remplacer, supprime d&apos;abord l&apos;ancien.</p>}
         {list.length > 0 && (
           <ul className="divide-y divide-ligne">
             {list.map((d) => (
@@ -76,7 +78,7 @@ export default async function Matiere({ params, searchParams }: { params: Promis
               <input type="file" name="fichier" accept="application/pdf" multiple required
                 className="w-full text-sm file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:font-semibold file:text-texte" />
             </label>
-            <button className="btn-white"><Icon name="upload" size={17} />Importer</button>
+            <BoutonEnvoi icone="upload" enCours="Envoi en cours… (ne reclique pas)">Importer</BoutonEnvoi>
           </form>
       </section>
     );
