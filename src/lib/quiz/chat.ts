@@ -1,5 +1,6 @@
 // GÉNÉRATION PAR LE CHAT (sans clé API) : l'app fabrique un prompt, on le colle dans Claude,
 // puis on recolle la réponse JSON. Les questions sont validées puis complétées par le générateur simulé si besoin.
+import { motsCles, recaler } from "./source";
 import { z } from "zod";
 import { CONFIG } from "@/config/constants";
 import { q } from "../db";
@@ -180,6 +181,8 @@ export async function importChatAnswer(subjectId: string, text: string, opts: { 
     `select p.id, p.document_id, p.numero, p.texte, coalesce(nullif(p.notions->>0,''), split_part(p.texte, E'\\n', 1)) as notion
        from document_pages p join documents d on d.id=p.document_id where d.subject_id=$1 and d.categorie='cours' and d.statut='pret'`, [subjectId]));
   const byRef = new Map(pages.map((p) => [ref(p).toLowerCase(), p]));
+  const avecMots = pages.map((p) => ({ ...p, mots: motsCles(p.texte) })); // pour vérifier la page citée (D70)
+  const parId = new Map(avecMots.map((p) => [p.id, p]));
 
   const out: ImportResult = [];
   for (const jour of parsed.jours) {
@@ -191,8 +194,10 @@ export async function importChatAnswer(subjectId: string, text: string, opts: { 
       const r = QuestionSchema.safeParse(raw);
       if (!r.success) { rejets.push("question mal formée"); continue; }
       const x = r.data;
-      const src = x.slides.map((s) => byRef.get(s.trim().toLowerCase())).filter((p): p is RefPage => !!p);
-      if (!src.length) { rejets.push(`« ${x.enonce.slice(0, 60)} » : slide source inconnue`); continue; }
+      const citees = x.slides.map((s) => byRef.get(s.trim().toLowerCase())).filter((p): p is RefPage => !!p);
+      if (!citees.length) { rejets.push(`« ${x.enonce.slice(0, 60)} » : slide source inconnue`); continue; }
+      const bonne = x.type === "vrai_faux" ? "" : (x.choix ?? [])[x.bonne_reponse] ?? "";
+      const src = recaler(`${x.enonce} ${bonne} ${x.explication}`, citees.map((p) => parId.get(p.id)!), avecMots);
       qs.push({
         type: x.type, kind: x.kind, enonce: x.enonce.trim(),
         choix: x.type === "vrai_faux" ? ["Vrai", "Faux"] : (x.choix ?? []).map((c) => c.trim()),

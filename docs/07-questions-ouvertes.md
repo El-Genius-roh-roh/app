@@ -73,3 +73,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q62 | Le nouveau barème change-t-il les trophées des saisons déjà finies ? | Oui : ils sont recalculés à chaque affichage (pas stockés), donc les ligues peuvent baisser ; le plus simple et cohérent pour tout le monde |
 | Q63 | Comment reconnaître un doublon de PDF ? | Même nom de fichier dans la même rubrique de la matière (le plus simple) ; une nouvelle version du même nom doit remplacer l'ancienne via Supprimer puis Importer |
 | Q64 | Le numéro de page affiché est-il celui imprimé dans le PDF ? | Non : c'est la position dans le fichier (1 = première page du PDF), comme dans la visionneuse ; un cours avec page de garde ou sommaire peut donc imprimer un autre numéro |
+| Q65 | Corriger la page même si elle tombe dans un autre chapitre ? | Oui : la page affichée doit contenir la réponse ; la chronologie du calendrier n'en dépend pas (elle est fixée par les pages données à l'IA) |
