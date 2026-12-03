@@ -10,7 +10,6 @@ import ChoixJeux from "@/components/ChoixJeux";
 import { FORMATS, type Format } from "@/lib/quiz/formats";
 import { importer, supprimer, monter, genererQuiz, jourSuivant, renommerMatiere, supprimerMatiere, changerJeux, relancerSaison } from "./actions";
 import ConfirmButton from "@/components/ConfirmButton";
-import NextButton from "@/components/NextButton";
 import { todayParis } from "@/lib/clock";
 import AutoRefresh from "@/components/AutoRefresh";
 import QuizCard from "./QuizCard";
@@ -41,8 +40,6 @@ export default async function Matiere({ params, searchParams }: { params: Promis
   const etatIA = canManage ? etatGenerationIA(id) : null;
   const { jeux, prochain } = jeuxEnVigueur(await roulementDe(id), today);
   const nomsJeux = (l: string[]) => l.map((f) => FORMATS[f as Format]?.titre ?? f).join(" · ");
-  const soeurs = await q<{ id: string; nom: string }>("select id,nom from subjects where group_id=$1 order by created_at", [s.group_id]);
-  const suivante = soeurs.length > 1 ? soeurs[(soeurs.findIndex((m) => m.id === id) + 1) % soeurs.length] : null;
 
   const DocBox = ({ categorie, titre }: { categorie: "cours" | "annale"; titre: string }) => {
     const list = docs.filter((d) => d.categorie === categorie);
@@ -149,61 +146,61 @@ export default async function Matiere({ params, searchParams }: { params: Promis
           </div>
         </details>
       )}
-      {ctx.role === "admin" && (
-        <details className="card group/j" open={!!jeuxMsg}>
-          <summary className="flex min-h-11 items-center gap-2 font-medium text-texte-2">
-            <Icon name="cards" size={18} />Mini-jeux · <span className="text-texte">{nomsJeux(jeux)}</span>
-            <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/j:rotate-90" />
-          </summary>
-          <form action={changerJeux} className="mt-3 space-y-3">
-            <input type="hidden" name="subject" value={id} />
-            <ChoixJeux coches={prochain?.jeux ?? jeux} />
-            {jeuxMsg && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Enregistré : le nouveau roulement commence {jeuxMsg === "demain" ? "demain (le jeu d'aujourd'hui a déjà été commencé)" : "dès aujourd'hui"}.</p>}
-            {!jeuxMsg && prochain && <p className="text-sm text-texte-2">À partir de demain : {nomsJeux(prochain.jeux)}.</p>}
-            <p className="text-xs text-texte-3">Seul l&apos;admin du groupe peut changer les mini-jeux, même en pleine saison. Si le jeu du jour a déjà été commencé, le changement vaut à partir de demain.</p>
-            <button className="btn-white">Enregistrer les mini-jeux</button>
-          </form>
-        </details>
-      )}
-      {ctx.role === "admin" && (
-        <details className="card group/z" open={!!relance}>
-          <summary className="flex min-h-11 items-center gap-2 font-medium text-texte-2">
-            <Icon name="clock" size={18} />Relancer la saison
-            <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/z:rotate-90" />
-          </summary>
-          <form action={relancerSaison} className="mt-3 space-y-3">
-            <input type="hidden" name="subject" value={id} />
-            {relance && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Saison{Number(relance) > 1 ? ` ${relance}` : ""} relancée : elle recommence aujourd&apos;hui au jour 1. Les quiz se préparent (quelques minutes).</p>}
-            <p className="text-sm text-texte-2">En cas de souci (mauvais cours, questions hors sujet…) : la saison en cours <b>recommence aujourd&apos;hui au jour 1</b>, avec le cours redécoupé et des quiz refaits. Les parties, gemmes et classements de cette saison sont effacés ; les cours importés et les saisons précédentes sont gardés.</p>
-            <ConfirmButton message={`Relancer la saison de « ${s.nom} » ? Elle recommence aujourd'hui au jour 1 : toutes les parties, gemmes et classements de la saison en cours seront effacés.`}
-              className="btn-danger">Relancer la saison</ConfirmButton>
-          </form>
-        </details>
-      )}
-      {canManage && (
-        <details className="card group/r">
+      {(canManage || ctx.role === "admin") && (
+        <details className="card group/r" open={!!jeuxMsg || !!relance}>
           <summary className="flex min-h-11 items-center gap-2 font-medium text-texte-2">
             <Icon name="settings" size={18} />Gérer la matière
             <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/r:rotate-90" />
           </summary>
-          <div className="mt-3 space-y-3">
-            <form action={renommerMatiere} className="flex gap-2">
-              <input type="hidden" name="subject" value={id} />
-              <input name="nom" required defaultValue={s.nom} aria-label="Nom de la matière" className="input" />
-              <button className="btn-white w-auto shrink-0">Renommer</button>
-            </form>
-            <form action={supprimerMatiere}>
-              <input type="hidden" name="subject" value={id} />
-              <ConfirmButton message={`Supprimer « ${s.nom} » ? Les cours, quiz et résultats de cette matière seront définitivement effacés.`}
-                className="btn-danger"><Icon name="trash" size={17} />Supprimer la matière</ConfirmButton>
-            </form>
+          <div className="mt-3 divide-y-2 divide-ligne">
+            {canManage && (
+              <section className="space-y-2 pb-4" aria-labelledby="g-nom">
+                <h3 id="g-nom" className="text-sm font-bold">Nom</h3>
+                <form action={renommerMatiere} className="flex gap-2">
+                  <input type="hidden" name="subject" value={id} />
+                  <input name="nom" required defaultValue={s.nom} aria-label="Nom de la matière" className="input" />
+                  <button className="btn-white w-auto shrink-0">Renommer</button>
+                </form>
+              </section>
+            )}
+            {ctx.role === "admin" && (
+              <section className="space-y-3 py-4" aria-labelledby="g-jeux">
+                <h3 id="g-jeux" className="flex items-center gap-2 text-sm font-bold"><Icon name="cards" size={16} />Mini-jeux · <span className="font-medium text-texte-2">{nomsJeux(jeux)}</span></h3>
+                <form action={changerJeux} className="space-y-3">
+                  <input type="hidden" name="subject" value={id} />
+                  <ChoixJeux coches={prochain?.jeux ?? jeux} />
+                  {jeuxMsg && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Enregistré : le nouveau roulement commence {jeuxMsg === "demain" ? "demain (le jeu d'aujourd'hui a déjà été commencé)" : "dès aujourd'hui"}.</p>}
+                  {!jeuxMsg && prochain && <p className="text-sm text-texte-2">À partir de demain : {nomsJeux(prochain.jeux)}.</p>}
+                  <p className="text-xs text-texte-3">Modifiable en pleine saison. Si le jeu du jour a déjà été commencé, le changement vaut à partir de demain.</p>
+                  <button className="btn-white">Enregistrer les mini-jeux</button>
+                </form>
+              </section>
+            )}
+            {ctx.role === "admin" && (
+              <section className="space-y-3 py-4" aria-labelledby="g-relance">
+                <h3 id="g-relance" className="flex items-center gap-2 text-sm font-bold"><Icon name="clock" size={16} />Relancer la saison</h3>
+                <form action={relancerSaison} className="space-y-3">
+                  <input type="hidden" name="subject" value={id} />
+                  {relance && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Saison{Number(relance) > 1 ? ` ${relance}` : ""} relancée : elle recommence aujourd&apos;hui au jour 1. Les quiz se préparent (quelques minutes).</p>}
+                  <p className="text-sm text-texte-2">En cas de souci (mauvais cours, questions hors sujet…) : la saison en cours <b>recommence aujourd&apos;hui au jour 1</b>, avec le cours redécoupé et des quiz refaits. Les parties, gemmes et classements de cette saison sont effacés ; les cours importés et les saisons précédentes sont gardés.</p>
+                  <ConfirmButton message={`Relancer la saison de « ${s.nom} » ? Elle recommence aujourd'hui au jour 1 : toutes les parties, gemmes et classements de la saison en cours seront effacés.`}
+                    className="btn-danger">Relancer la saison</ConfirmButton>
+                </form>
+              </section>
+            )}
+            {canManage && (
+              <section className="space-y-2 pt-4" aria-labelledby="g-suppr">
+                <h3 id="g-suppr" className="flex items-center gap-2 text-sm font-bold"><Icon name="trash" size={16} />Supprimer la matière</h3>
+                <form action={supprimerMatiere}>
+                  <input type="hidden" name="subject" value={id} />
+                  <ConfirmButton message={`Supprimer « ${s.nom} » ? Les cours, quiz et résultats de cette matière seront définitivement effacés.`}
+                    className="btn-danger"><Icon name="trash" size={17} />Supprimer la matière</ConfirmButton>
+                </form>
+              </section>
+            )}
           </div>
         </details>
       )}
-
-      {suivante
-        ? <NextButton href={`/matieres/${suivante.id}`} sub="Matière suivante">{suivante.nom}</NextButton>
-        : <NextButton href={`/groupes/${s.group_id}`}>Retour au groupe</NextButton>}
     </main>
   );
 }
