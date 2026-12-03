@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ligueDe, series, vitrine, exploitsDuJour, tropheesFinSaison, type Resultat } from "./trophees";
+import { ligueDe, series, vitrine, exploitsDuJour, tropheesFinSaison, tropheesParJour, placesGagnantes, type Resultat } from "./trophees";
 
 describe("ligues", () => {
   it("Bronze au départ, avec la progression vers Argent", () => {
@@ -62,16 +62,27 @@ describe("vitrine", () => {
 });
 
 describe("trophées de fin de saison (D30, D47, docs/04 §8)", () => {
-  it("jours de la saison × joueurs classés derrière soi", () => {
-    // saison de 30 jours, 4 joueurs classés : 1er = 30 × 3, 2e = 30 × 2, 3e = 30 × 1, dernier = 0
-    const t = tropheesFinSaison([{ userId: "A", rang: 1 }, { userId: "B", rang: 2 }, { userId: "C", rang: 3 }, { userId: "D", rang: 4 }], 30);
-    expect([...t.values()]).toEqual([90, 60, 30, 0]);
+  it("seule la moitié haute gagne (arrondie au-dessus) : 7 → 4, 8 → 4 (D67)", () => {
+    expect([1, 2, 3, 4, 5, 7, 8, 9].map(placesGagnantes)).toEqual([0, 1, 2, 2, 3, 4, 4, 5]);
+    const c = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: String.fromCharCode(65 + i), rang: i + 1 }));
+    expect([...tropheesFinSaison(c(7), 10).values()]).toEqual([70, 40, 20, 10, 0, 0, 0]);
+    expect([...tropheesFinSaison(c(8), 10).values()]).toEqual([70, 40, 20, 10, 0, 0, 0, 0]);
+    expect([...tropheesFinSaison(c(4), 30).values()]).toEqual([60, 30, 0, 0]);
+  });
+  it("l'écart entre deux places grandit vers le haut (barème type F1)", () => {
+    const v = Array.from({ length: 6 }, (_, i) => tropheesParJour(i + 1, 12));
+    expect(v).toEqual([16, 11, 7, 4, 2, 1]);
+    const ecarts = v.slice(0, -1).map((x, i) => x - v[i + 1]);
+    for (let i = 1; i < ecarts.length; i++) expect(ecarts[i - 1]).toBeGreaterThan(ecarts[i]);
   });
   it("ex æquo : même gain, et seuls ceux strictement derrière comptent", () => {
     const t = tropheesFinSaison([{ userId: "A", rang: 1 }, { userId: "B", rang: 1 }, { userId: "C", rang: 3 }], 10);
-    expect(t.get("A")).toBe(10);
-    expect(t.get("B")).toBe(10);
+    expect(t.get("A")).toBe(20);
+    expect(t.get("B")).toBe(20);
     expect(t.get("C")).toBe(0);
+  });
+  it("tous ex æquo : personne derrière, aucun trophée", () => {
+    expect([...tropheesFinSaison([{ userId: "A", rang: 1 }, { userId: "B", rang: 1 }], 10).values()]).toEqual([0, 0]);
   });
   it("joueur seul : aucun trophée", () => {
     expect(tropheesFinSaison([{ userId: "A", rang: 1 }], 30).get("A")).toBe(0);

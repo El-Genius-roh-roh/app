@@ -37,11 +37,14 @@ export const CONFIG = {
 } as const;
 
 // Trophées de fin de saison et ligue unique (docs/04 §8, D30, D47) : à la fin de la saison d'une matière, chaque joueur
-// gagne PAR_JOUR_PAR_JOUEUR_DERRIERE × (jours de la saison) × (joueurs classés derrière lui aux gemmes de la saison).
+// gagne des trophées selon sa place aux gemmes de la saison (D67) : seule la moitié haute du classement (arrondie au-dessus)
+// gagne, PAR_JOUR × (jours de la saison) × une valeur qui grandit de plus en plus vite vers la 1re place (barème de type
+// F1 : 1, 2, 4, 7, 11… en partant de la dernière place gagnante, voir tropheesParJour).
 // Les trophées ne se perdent jamais. La ligue d'un joueur est UNIQUE : elle dépend du total de ses trophées, toutes
 // matières et tous groupes confondus.
 export const TROPHEES = {
-  PAR_JOUR_PAR_JOUEUR_DERRIERE: 1,
+  PAR_JOUR: 1,
+  PART_GAGNANTS: 0.5, // au plus la moitié des joueurs classés gagnent des trophées (7 joueurs → 4, 8 → 4)
   SERIES_JOURS: [3, 7, 30], // badges : jours consécutifs avec au moins un jeu du jour joué
   QUIZ_JOUES: [10, 50], // badges
   MIN_JOUEURS_DUEL: 2, // badges « 1er du jour » et « le plus rapide » : au moins 2 joueurs ce jour-là

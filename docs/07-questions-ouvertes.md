@@ -68,3 +68,6 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q57 | Reprendre une question d'un jour précédent, n'est-ce pas un doublon ? | Accepté : c'est une question de révision déjà vérifiée, bien meilleure qu'une question simulée approximative ; jamais deux fois la même dans un même jour |
 | Q58 | Peut-on corriger un quiz déjà commencé ? | Non : un jour commencé garde ses questions (classement équitable) ; seuls les jours pas encore commencés sont refaits |
 | Q59 | Comment noter le Memory dans la moyenne ? | Il n'est pas compté (demande explicite) ; Mort subite compte sa série sur 10 |
+| Q60 | Quelle progression « type F1 » pour les trophées ? | 1, 2, 4, 7, 11… par jour depuis la dernière place gagnante (écart +1 à chaque place) : nette prime au podium sans exploser les ligues |
+| Q61 | Égalité sur la dernière place gagnante (on dépasse alors 50 %) ? | Tous les ex æquo gagnent : départager arbitrairement serait injuste |
+| Q62 | Le nouveau barème change-t-il les trophées des saisons déjà finies ? | Oui : ils sont recalculés à chaque affichage (pas stockés), donc les ligues peuvent baisser ; le plus simple et cohérent pour tout le monde |

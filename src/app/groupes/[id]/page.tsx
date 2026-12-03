@@ -17,7 +17,7 @@ import { GainTrophees, GemmesCompteur, LigueBadge, LigueCard, TropheesCompteur, 
 import RankTable from "@/components/RankTable";
 import { quizDisponibles } from "@/app/matieres/[id]/QuizCard";
 import AutoRefresh from "@/components/AutoRefresh";
-import { CONFIG, TROPHEES } from "@/config/constants";
+import { CONFIG } from "@/config/constants";
 import Icon from "@/components/Icon";
 import CopyButton from "@/components/CopyButton";
 import Details from "@/components/Details";
@@ -194,7 +194,7 @@ async function Competitif({ groupId, userId }: { groupId: string; userId: string
           <RankTable podium meId={userId} groupId={groupId} lines={tr.lignes.map((l) => ({ userId: l.userId, pseudo: l.pseudo, rang: l.rang,
             badge: <><LigueBadge ligue={ligueDe(l.total).ligue} /><TropheesCompteur n={l.trophees} className="text-sm text-or" /></> }))} />
           <Details>
-            Trophées gagnés à la fin des saisons des matières du groupe : <span className="num">{TROPHEES.PAR_JOUR_PAR_JOUEUR_DERRIERE}</span> × jours de la saison × joueurs classés derrière soi aux gemmes.
+            Trophées gagnés à la fin des saisons des matières du groupe : seule la moitié haute du classement aux gemmes en gagne, de plus en plus vers la 1re place (barème sur la page Ligues).
             La ligue affichée est celle de chaque joueur, unique : elle compte ses trophées de tous ses groupes.
           </Details>
         </section>

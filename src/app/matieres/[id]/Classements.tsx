@@ -2,7 +2,7 @@ import Link from "next/link";
 import RankTable, { fmtMs, RankBadge } from "@/components/RankTable";
 import { defaultSeason, getDayRanking, getSaisonTrophees, getSeasonHistory, getSeasons, pickDay } from "@/lib/ranking";
 import ScoreChart from "@/components/ScoreChart";
-import { exploitsDuJour } from "@/lib/trophees";
+import { exploitsDuJour, placesGagnantes, tropheesParJour } from "@/lib/trophees";
 import { Exploits, GainGemmes, GainTrophees, GemmesCompteur } from "@/components/Trophees";
 import { FORMATS, formatDuJour, resultatTexte } from "@/lib/quiz/formats";
 import { CONFIG } from "@/config/constants";
@@ -53,7 +53,7 @@ export default async function Classements({ subjectId, nom, groupId, userId, tod
         <RankTable podium meId={userId} groupId={groupId} empty="Personne n'a encore joué cette saison."
           lines={st.classement.map((l) => ({ userId: l.userId, pseudo: l.pseudo, rang: l.rang,
             badge: <><GemmesCompteur n={l.points} className="text-sm text-accent-fort" />{l.trophees > 0 && <GainTrophees n={l.trophees} provisoire={!info.termine} />}</> }))} />
-        <Details>{info.termine ? "Trophées gagnés à la fin de la saison" : "Trophées en jeu : gagnés si le classement tient jusqu'à la fin de la saison"} : {st.nbJours} jours × joueurs classés derrière soi.</Details>
+        <Details>{info.termine ? "Trophées gagnés à la fin de la saison" : "Trophées en jeu : gagnés si le classement tient jusqu'à la fin de la saison"} : la moitié haute du classement gagne, de plus en plus vers la 1re place ({st.nbJours} jours × {Array.from({ length: placesGagnantes(st.classement.length) }, (_, i) => tropheesParJour(i + 1, st.classement.length)).join(", ") || "rien"} selon la place).</Details>
       </section>
 
       <section className="card space-y-3">

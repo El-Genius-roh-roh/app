@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { LIGUES, TROPHEES } from "@/config/constants";
+import { LIGUES } from "@/config/constants";
 import { tropheesDuJoueur } from "@/lib/ranking";
-import { ligueDe } from "@/lib/trophees";
+import { ligueDe, placesGagnantes, tropheesParJour } from "@/lib/trophees";
 import { LigueBlason, TropheeIcone } from "@/components/Trophees";
 import Icon from "@/components/Icon";
 
@@ -55,7 +55,13 @@ export default async function Ligues() {
       <section className="card space-y-2 text-sm text-texte-2">
         <h2 className="h2 text-texte">Comment gagner des trophées</h2>
         <p>Les trophées se gagnent <b className="text-texte">à la fin de la saison de chaque matière</b>, d&apos;après le classement aux gemmes de la saison.</p>
-        <p>Chaque joueur gagne <b className="num text-texte">{TROPHEES.PAR_JOUR_PAR_JOUEUR_DERRIERE}</b> trophée × nombre de jours de la saison × nombre de joueurs classés derrière lui. Une longue saison dans un grand groupe rapporte donc plus.</p>
+        <p>Seule la <b className="text-texte">moitié haute du classement</b> gagne des trophées (arrondie au-dessus : 4 joueurs sur 7 ou sur 8). Chacun gagne un nombre de trophées par jour de saison selon sa place, avec des écarts qui grandissent vers la 1re place, comme en F1 :</p>
+        <ul className="space-y-0.5">
+          {[2, 4, 6, 8].map((n) => (
+            <li key={n} className="num">{n} joueurs : {Array.from({ length: placesGagnantes(n) }, (_, i) => `${i === 0 ? "1er" : `${i + 1}e`} ${tropheesParJour(i + 1, n)}`).join(" · ")} <span className="text-texte-3">trophée(s) par jour</span></li>
+          ))}
+        </ul>
+        <p>Exemple : saison de 10 jours à 7 joueurs → 1er +{10 * tropheesParJour(1, 7)}, 2e +{10 * tropheesParJour(2, 7)}, 3e +{10 * tropheesParJour(3, 7)}, 4e +{10 * tropheesParJour(4, 7)}, les autres 0. Une longue saison dans un grand groupe rapporte donc plus.</p>
         <p>Les trophées ne se perdent jamais. Ta ligue est <b className="text-texte">unique</b> : elle compte les trophées de toutes tes matières, dans tous tes groupes.</p>
       </section>
     </main>

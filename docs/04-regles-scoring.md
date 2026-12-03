@@ -144,15 +144,18 @@ Les résultats d'un jour restent provisoires (d'autres joueurs peuvent encore le
 
 Les trophées sont donnés **à la fin de la saison de chaque matière**, d'après le classement de la saison aux gemmes (§5), parmi les joueurs qui ont joué au moins un jeu du jour de la saison :
 
+Barème D67 (remplace « 1 × jours × joueurs derrière soi ») : seule la **moitié haute** du classement gagne (n joueurs → ⌈n/2⌉ places gagnantes : 7 → 4, 8 → 4). En numérotant les places gagnantes depuis la dernière (k = 1) jusqu'à la 1re :
+
 ```
-trophées(j) = PAR_JOUR_PAR_JOUEUR_DERRIERE (1) × jours de la saison × joueurs classés derrière j
+trophées(j) = PAR_JOUR (1) × jours de la saison × (1 + k(k−1)/2)      → par jour : …, 11, 7, 4, 2, 1
 ```
 
-- Plus la saison est longue et le groupe grand, plus il y a de trophées en jeu ; le dernier (et un joueur seul) n'en gagne pas ; les ex æquo gagnent autant.
+- L'écart avec la place du dessous grandit de 1 à chaque place vers le haut (esprit du barème F1, sans excès : le 1er gagne 7 par jour à 7 ou 8 joueurs, contre 6 ou 7 auparavant).
+- Il faut au moins un joueur strictement derrière soi (un joueur seul, ou tous ex æquo : rien) ; les ex æquo gagnent autant (à égalité sur la dernière place gagnante, tous gagnent).
 - Les trophées ne se **perdent jamais**.
 - Pendant la saison, l'écran montre les trophées **en jeu** (ce que chacun gagnerait si la saison s'arrêtait aujourd'hui), en gris.
 
-Exemple : saison de 30 jours, 4 joueurs classés A, B, C, D → A +90, B +60, C +30, D +0.
+Exemple : saison de 10 jours, 7 joueurs → 1er +70, 2e +40, 3e +20, 4e +10, les trois autres +0. À 4 joueurs sur 30 jours → +60, +30, 0, 0.
 
 ### Ligue unique (D47)
 
