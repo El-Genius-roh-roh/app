@@ -8,7 +8,7 @@ import { q } from "@/lib/db";
 import { getSubjectFor, jeuxEnVigueur, roulementDe } from "@/lib/subjects";
 import ChoixJeux from "@/components/ChoixJeux";
 import { FORMATS, type Format } from "@/lib/quiz/formats";
-import { importer, supprimer, monter, genererQuiz, jourSuivant, renommerMatiere, supprimerMatiere, changerJeux } from "./actions";
+import { importer, supprimer, monter, genererQuiz, jourSuivant, renommerMatiere, supprimerMatiere, changerJeux, relancerSaison } from "./actions";
 import ConfirmButton from "@/components/ConfirmButton";
 import NextButton from "@/components/NextButton";
 import { todayParis } from "@/lib/clock";
@@ -26,9 +26,9 @@ function Statut({ s, erreur }: { s: Doc["statut"]; erreur: string | null }) {
   return <Icon name="check" size={17} className="text-ok" label="Prêt" />;
 }
 
-export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string; jeux?: string; deja?: string }> }) {
+export default async function Matiere({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saison?: string; jeux?: string; deja?: string; relance?: string }> }) {
   const { id } = await params;
-  const { saison: saisonParam, jeux: jeuxMsg, deja } = await searchParams;
+  const { saison: saisonParam, jeux: jeuxMsg, deja, relance } = await searchParams;
   const u = await requireUser();
   const ctx = await getSubjectFor(id, u.id);
   if (!ctx) notFound();
@@ -162,6 +162,21 @@ export default async function Matiere({ params, searchParams }: { params: Promis
             {!jeuxMsg && prochain && <p className="text-sm text-texte-2">À partir de demain : {nomsJeux(prochain.jeux)}.</p>}
             <p className="text-xs text-texte-3">Seul l&apos;admin du groupe peut changer les mini-jeux, même en pleine saison. Si le jeu du jour a déjà été commencé, le changement vaut à partir de demain.</p>
             <button className="btn-white">Enregistrer les mini-jeux</button>
+          </form>
+        </details>
+      )}
+      {ctx.role === "admin" && (
+        <details className="card group/z" open={!!relance}>
+          <summary className="flex min-h-11 items-center gap-2 font-medium text-texte-2">
+            <Icon name="clock" size={18} />Relancer la saison
+            <Icon name="chevronRight" size={16} className="ml-auto text-texte-3 transition-transform group-open/z:rotate-90" />
+          </summary>
+          <form action={relancerSaison} className="mt-3 space-y-3">
+            <input type="hidden" name="subject" value={id} />
+            {relance && <p className="text-sm font-semibold text-ok" role="status"><Icon name="check" size={15} className="mr-1 inline" />Saison{Number(relance) > 1 ? ` ${relance}` : ""} relancée : elle recommence aujourd&apos;hui au jour 1. Les quiz se préparent (quelques minutes).</p>}
+            <p className="text-sm text-texte-2">En cas de souci (mauvais cours, questions hors sujet…) : la saison en cours <b>recommence aujourd&apos;hui au jour 1</b>, avec le cours redécoupé et des quiz refaits. Les parties, gemmes et classements de cette saison sont effacés ; les cours importés et les saisons précédentes sont gardés.</p>
+            <ConfirmButton message={`Relancer la saison de « ${s.nom} » ? Elle recommence aujourd'hui au jour 1 : toutes les parties, gemmes et classements de la saison en cours seront effacés.`}
+              className="btn-danger">Relancer la saison</ConfirmButton>
           </form>
         </details>
       )}

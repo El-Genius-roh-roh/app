@@ -14,7 +14,8 @@ import { rebuildSchedule } from "@/lib/schedule";
 import { freezePastDays, generateUpcoming } from "@/lib/quiz/service";
 import { addDays, setDemoToday, todayParis } from "@/lib/clock";
 import { importChatAnswer, type ImportResult } from "@/lib/quiz/chat";
-import { lancerGenerationIA, llmConfigured } from "@/lib/quiz/ai";
+import { lancerGenerationIA, llmConfigured, relancerPreparation } from "@/lib/quiz/ai";
+import { saisonARelancer } from "@/lib/reinitialiser";
 
 async function manager(fd: FormData) {
   const user = await requireUser();
@@ -194,4 +195,25 @@ export async function changerJeux(fd: FormData) {
   if (jeuxValides(actuels).join() !== jeux.join()) await q("insert into subject_jeux(subject_id,depuis,jeux) values ($1,$2,$3)", [id, depuis, jeux]);
   revalidatePath(`/matieres/${id}`);
   redirect(`/matieres/${id}?jeux=${joue ? "demain" : "aujourdhui"}`);
+}
+
+/**
+ * Relancer la saison (D73, admin du groupe) : la saison en cours repart de son 1er jour aujourd'hui. Ses jeux du jour,
+ * questions, parties, gemmes et classements sont effacés ; le cours est redécoupé et les quiz sont refaits.
+ * Les saisons précédentes et les cours importés ne changent pas.
+ */
+export async function relancerSaison(fd: FormData) {
+  const user = await requireUser();
+  const id = String(fd.get("subject") ?? "");
+  const c = await getSubjectFor(id, user.id);
+  if (c?.role !== "admin") return;
+  const [s] = await q<{ date_debut: string; jours_par_saison: number; nb_saisons: number }>(
+    "select to_char(date_debut,'YYYY-MM-DD') as date_debut, jours_par_saison, nb_saisons from subjects where id=$1", [id]);
+  const r = saisonARelancer(s.date_debut, s.jours_par_saison, s.nb_saisons, await todayParis(id));
+  await q("delete from game_days where subject_id=$1 and saison >= $2", [id, r.saison]); // parties, résultats, questions : en cascade
+  await q("update subjects set date_debut=$2::date where id=$1", [id, r.dateDebut]);
+  await rebuildSchedule(id);
+  relancerPreparation(id);
+  revalidatePath(`/matieres/${id}`);
+  redirect(`/matieres/${id}?relance=${r.saison}`);
 }

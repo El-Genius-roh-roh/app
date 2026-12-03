@@ -1,4 +1,5 @@
 import { horsMatiere } from "../quiz/generate";
+import { estSommaire } from "./sommaire";
 
 // IA SIMULÉE (aucune clé API) : heuristiques déterministes qui reproduisent le contrat de docs/03.
 export type PageAnalysis = {
@@ -19,7 +20,7 @@ export function mockAnalyzePages(texts: string[]): PageAnalysis[] {
     const bullets = L.filter((l) => l.startsWith("- ")).length;
     let type: PageAnalysis["type"] = "contenu";
     if (L.length === 0 || /merci|remerciements|fin\b/.test(joined) && L.length <= 2) type = "vide";
-    else if (/^(sommaire|plan|table des mati)/i.test(L[0])) type = "sommaire";
+    else if (/^(sommaire|plan|table des mati)/i.test(L[0]) || estSommaire(L)) type = "sommaire"; // suite du sommaire : D72
     // page d'organisation (enseignant, contact, évaluation…) : pas de questions dessus
     else if (horsMatiere(L[0]) || L.filter((l) => horsMatiere(l)).length * 2 >= L.length) type = "admin";
     else if (L.length <= 2 && bullets === 0) type = "titre";

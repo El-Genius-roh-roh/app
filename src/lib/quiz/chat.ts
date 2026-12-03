@@ -190,6 +190,11 @@ export async function importChatAnswer(subjectId: string, text: string, opts: { 
     if (!gd) { out.push({ date: jour.date, erreur: "aucun quiz prévu à cette date" }); continue; }
     const rejets: string[] = [];
     const qs: GenQuestion[] = [];
+    // programme du jour (D72) : pages du jour et des jours précédents de la saison, à une page près (cours rédigés)
+    const programme = new Set((await q<{ document_id: string; numero: number }>(
+      `select p.document_id, p.numero from game_day_pages gp join document_pages p on p.id=gp.page_id join game_days g on g.id=gp.game_day_id
+        join game_days j on j.id=$1 where g.subject_id=j.subject_id and g.saison=j.saison and g.jour_dans_saison <= j.jour_dans_saison`, [gd.id]))
+      .flatMap((p) => [-1, 0, 1].map((d) => `${p.document_id}:${p.numero + d}`)));
     for (const raw of jour.questions) {
       const r = QuestionSchema.safeParse(raw);
       if (!r.success) { rejets.push("question mal formée"); continue; }
@@ -198,6 +203,9 @@ export async function importChatAnswer(subjectId: string, text: string, opts: { 
       if (!citees.length) { rejets.push(`« ${x.enonce.slice(0, 60)} » : slide source inconnue`); continue; }
       const bonne = x.type === "vrai_faux" ? "" : (x.choix ?? [])[x.bonne_reponse] ?? "";
       const src = recaler(`${x.enonce} ${bonne} ${x.explication}`, citees.map((p) => parId.get(p.id)!), avecMots);
+      if (programme.size && !src.some((p) => programme.has(`${p.document_id}:${p.numero}`))) {
+        rejets.push(`« ${x.enonce.slice(0, 60)} » : hors du programme du jour (page ${src[0].numero})`); continue;
+      }
       qs.push({
         type: x.type, kind: x.kind, enonce: x.enonce.trim(),
         choix: x.type === "vrai_faux" ? ["Vrai", "Faux"] : (x.choix ?? []).map((c) => c.trim()),
