@@ -76,3 +76,4 @@ Points sans décision explicite. Claude Code applique la **valeur par défaut** 
 | Q65 | Corriger la page même si elle tombe dans un autre chapitre ? | Oui : la page affichée doit contenir la réponse ; la chronologie du calendrier n'en dépend pas (elle est fixée par les pages données à l'IA) |
 | Q66 | Relancer toute la matière ou seulement la saison en cours ? | Seulement la saison en cours (les trophées des saisons finies restent acquis) |
 | Q67 | Les questions écrites à la main sont-elles gardées au reset ? | Non : elles sont liées à un jour de la saison effacée (le plus simple) ; c'est dit dans la description du bouton |
+| Q68 | Quel modèle prendre si le modèle par défaut disparaît ? | Le premier disponible de la liste de secours (qwen4-35b-moe, qwen3-8-27b, gemma4-26b-moe), voir D74. |

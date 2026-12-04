@@ -92,7 +92,7 @@ NEXT_PUBLIC_APP_NAME=Révis'Arena
 # Facultatif : IA qui écrit les quiz (API compatible OpenAI)
 # OPENAI_API_KEY=ta-cle
 # OPENAI_BASE_URL=https://adresse-du-service/v1
-# LLM_MODEL=qwen3-6-35b-moe
+# LLM_MODEL=qwen4-35b-moe
 ```
 
 | Variable | Rôle |
@@ -105,7 +105,7 @@ NEXT_PUBLIC_APP_NAME=Révis'Arena
 | `RESEND_API_KEY` + `MAIL_FROM` | Optionnel : envoi d'un **vrai e-mail** de connexion via [Resend](https://resend.com) (ex. `MAIL_FROM=Révis'Arena <connexion@ton-domaine.fr>`). C'est le mode à utiliser pour un usage réel. Sans eux et hors mode démo, le lien est écrit dans la console du serveur. |
 | `NEXT_PUBLIC_APP_NAME` | Nom affiché dans l'application. |
 | `OPENAI_API_KEY` + `OPENAI_BASE_URL` | Optionnel : active la génération des quiz **par l'IA**. N'importe quelle API compatible OpenAI convient (service IA d'Onyxia, OpenAI, Mistral, Ollama en local…). La clé reste côté serveur. Sans elles, les questions sont simulées ou passent par le « Chat » (copier-coller). |
-| `LLM_MODEL` | Optionnel : nom du modèle (par défaut `qwen3-6-35b-moe`, celui d'Onyxia). |
+| `LLM_MODEL` | Optionnel : nom du modèle (par défaut `qwen4-35b-moe`, celui d'Onyxia). |
 | `NEXT_PUBLIC_BASE_PATH` | Optionnel : préfixe d'URL si l'app tourne derrière un proxy (ex. `/absproxy/3000` sur Onyxia). |
 | `APP_ORIGIN` | Optionnel : nom d'hôte public autorisé quand l'app est servie derrière une adresse externe (rempli automatiquement par `lancer-app.sh`). |
 

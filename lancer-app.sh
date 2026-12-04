@@ -31,7 +31,7 @@ export DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABAS
 
 # IA qui écrit les questions : clé et adresse fournies par Onyxia (service IA de SSP Cloud).
 if [ -n "$OPENAI_API_KEY" ] && [ -n "$OPENAI_BASE_URL" ]; then
-  echo "== IA activée (${LLM_MODEL:-qwen3-6-35b-moe}) : les quiz sont écrits automatiquement =="
+  echo "== IA activée (${LLM_MODEL:-qwen4-35b-moe}) : les quiz sont écrits automatiquement =="
 else
   echo "!! IA non configurée (OPENAI_API_KEY / OPENAI_BASE_URL absents) : questions simulées ou via le chat"
 fi

@@ -25,7 +25,9 @@ export const CONFIG = {
   CHAT_ANNALES_MAX_CARACTERES: 6000,
   CHAT_PLAN_MAX_CARACTERES: 3000, // vue d'ensemble de la matière (titres des chapitres et notions de tous les cours) dans le prompt
   // génération automatique par l'IA (API compatible OpenAI, ex. service IA d'Onyxia)
-  LLM_MODELE: "qwen3-6-35b-moe", // remplaçable par la variable d'environnement LLM_MODEL
+  LLM_MODELE: "qwen4-35b-moe", // remplaçable par la variable d'environnement LLM_MODEL
+  // si le modèle disparaît du service IA (D74), on prend le premier disponible de cette liste
+  LLM_MODELES_SECOURS: ["qwen4-35b-moe", "qwen3-8-27b", "gemma4-26b-moe", "qwen3-6-35b-moe"],
   LLM_TIMEOUT_S: 240,
   LLM_TIMEOUT_DEMARRAGE_S: 25, // quiz encore vide au clic sur « Commencer » : au-delà, génération simulée
   LLM_PREPARATION_INTERVALLE_MIN: 10, // préparation en arrière-plan : au plus une tentative par matière toutes les N min
